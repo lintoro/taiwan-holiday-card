@@ -1,0 +1,2416 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>台灣節慶小動物賀卡工作室 | Holiday Card Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      transition: background-color 0.4s ease;
+    }
+    .canvas-shadow {
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(212, 175, 55, 0.35);
+    }
+    .studio-panel {
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(0,0,0,0.04); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(140,95,60,0.28); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(140,95,60,0.45); }
+
+    /* Vertical range slider for z-index */
+    input[type="range"].vertical-slider {
+      writing-mode: bt-lr;
+      -webkit-appearance: slider-vertical;
+      width: 24px;
+      height: 90px;
+      accent-color: #b44332;
+      cursor: pointer;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float-slow {
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(212, 175, 55, 0); }
+    }
+    .pulse-gold {
+      animation: pulseGlow 2.2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start lg:justify-center p-1.5 sm:p-4 md:p-6">
+
+  <!-- Main App Container -->
+  <div id="appRoot" class="w-full max-w-6xl mx-auto rounded-2xl sm:rounded-3xl studio-panel border-2 border-amber-200/60 overflow-hidden transition-colors duration-500">
+
+    <!-- Top Header / Theme & Language Bar -->
+    <header class="px-3 py-2 sm:px-4 sm:py-3 border-b border-amber-900/10 flex flex-wrap items-center justify-between gap-2 bg-white/60 backdrop-blur-sm">
+      <div class="flex items-center gap-2">
+        <span id="headerThemeIcon" class="text-xl sm:text-2xl">🧧</span>
+        <div>
+          <h1 id="appTitle" class="text-sm sm:text-lg font-bold tracking-wide text-stone-800 leading-tight">台灣節慶小動物賀卡工作室</h1>
+          <p id="appSubtitle" class="hidden sm:block text-xs text-stone-500">挑選節日、裝飾貼紙、繪製光影，製作專屬祝福賀卡</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-between sm:justify-end">
+        <!-- Holiday Theme Selector -->
+        <div id="themeSelector" class="flex items-center gap-1 bg-stone-100/90 p-1 rounded-xl border border-stone-200/80 overflow-x-auto max-w-full flex-1 sm:flex-initial">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Language Toggle -->
+          <button id="langToggleBtn" type="button" class="px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-50 transition shadow-sm shrink-0">
+            繁中 / EN
+          </button>
+
+          <!-- Help / Guide Button -->
+          <button id="helpBtn" type="button" title="使用說明" class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white border border-stone-300 text-stone-600 hover:bg-stone-50 flex items-center justify-center text-xs sm:text-sm font-bold shadow-sm shrink-0">
+            ?
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- EDITOR VIEW -->
+    <main id="editorView" class="grid grid-cols-1 lg:grid-cols-12 gap-0">
+      <!-- Left Panel: Card Canvas -->
+      <section class="lg:col-span-6 p-2.5 sm:p-5 lg:p-6 flex flex-col items-center justify-center relative bg-black/5">
+        <div class="relative w-full max-w-[220px] sm:max-w-[300px] lg:max-w-[420px] aspect-[5/7] rounded-2xl overflow-hidden canvas-shadow bg-amber-50 select-none">
+          <canvas id="editorCanvas" width="700" height="980" class="w-full h-full block touch-none cursor-grab active:cursor-grabbing"></canvas>
+
+          <!-- Floating Top-Left: Selected Sticker Controls (#modify) -->
+          <div id="modifyPanel" class="hidden absolute top-2 left-2 z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-amber-200 p-1.5 sm:p-2 flex flex-col gap-1 text-xs">
+            <div class="flex items-center gap-1">
+              <button data-action="scaleDown" class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium" title="縮小">－</button>
+              <span id="scaleReadout" class="px-1 font-mono text-stone-700 min-w-[38px] text-center">100%</span>
+              <button data-action="scaleUp" class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium" title="放大">＋</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button data-action="rotLeft" class="flex-1 px-1.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700" title="左轉15度">↺ 15°</button>
+              <button data-action="rotRight" class="flex-1 px-1.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700" title="右轉15度">↻ 15°</button>
+            </div>
+            <div class="flex items-center gap-1 pt-0.5 border-t border-stone-200">
+              <button data-action="removeItem" id="btnRemoveItem" class="flex-1 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium">移除</button>
+              <button data-action="deselect" id="btnDoneItem" class="flex-1 px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-medium">決定</button>
+            </div>
+          </div>
+
+          <!-- Floating Top-Right: Layer Order Controls (#zPanel) -->
+          <aside id="zPanel" class="hidden absolute top-2 right-2 z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-lg border border-amber-200 p-1.5 sm:p-2 flex flex-col items-center gap-1 text-xs">
+            <button data-action="layerUp" id="btnLayerUp" class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium">▲</button>
+            <input id="layerSlider" type="range" min="0" max="0" value="0" class="vertical-slider" />
+            <button data-action="layerDown" id="btnLayerDown" class="px-2 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 font-medium">▼</button>
+          </aside>
+
+          <!-- Canvas Hint Badge -->
+          <div id="canvasHint" class="hidden sm:block pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 bg-black/55 text-white text-xs px-3 py-1 rounded-full backdrop-blur-sm whitespace-nowrap opacity-90">
+            點擊右側貼紙即可放置與拖曳
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Toolbar & Palette -->
+      <section class="lg:col-span-6 p-3 sm:p-5 lg:p-6 flex flex-col bg-white/75 backdrop-blur-sm border-t lg:border-t-0 lg:border-l border-amber-900/10">
+        <!-- Top Action Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-1.5 pb-2.5 border-b border-stone-200/80">
+          <div class="flex items-center gap-1">
+            <button id="undoBtn" type="button" disabled class="px-2 py-1.5 rounded-xl text-xs font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition">
+              ↩ <span data-i18n="undo">復原</span>
+            </button>
+            <button id="redoBtn" type="button" disabled class="px-2 py-1.5 rounded-xl text-xs font-medium bg-stone-100 text-stone-700 hover:bg-stone-200 disabled:opacity-40 disabled:cursor-not-allowed transition">
+              ↪ <span data-i18n="redo">重做</span>
+            </button>
+            <button id="clearBtn" type="button" class="px-2 py-1.5 rounded-xl text-xs font-medium bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+              🗑 <span data-i18n="clear">全部清除</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="autoDecorateBtn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-100 text-amber-900 hover:bg-amber-200 border border-amber-300/70 transition">
+              ✨ <span data-i18n="autoDecorate">一鍵裝飾</span>
+            </button>
+            <button id="finishBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-md hover:brightness-110 transition pulse-gold" style="background-color: #b44332;">
+              <span data-i18n="done">完成設計 →</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Theme Banner Art (hidden on small mobile to save vertical space) -->
+        <div class="hidden sm:flex my-3 rounded-2xl p-3 border border-amber-200/70 items-center justify-between gap-3 bg-gradient-to-r from-amber-50/90 to-orange-50/70">
+          <div>
+            <div id="themeBannerTag" class="text-xs font-semibold uppercase tracking-wider text-amber-800">當前節日主題</div>
+            <div id="themeBannerTitle" class="text-lg sm:text-xl font-bold text-stone-800">農曆新年 · 平安喜樂</div>
+          </div>
+          <button id="bgmToggleEditor" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/90 border border-amber-300 text-amber-900 hover:bg-amber-50 shadow-sm shrink-0">
+            🎵 <span id="bgmEditorLabel">音樂：關</span>
+          </button>
+        </div>
+
+        <!-- Mode Tabs: Stickers vs Brushes vs Text -->
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-stone-100 border border-stone-200/70 my-2 sm:my-0 sm:mb-3">
+          <button id="tabStickers" type="button" class="py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm bg-white text-stone-800">
+            🎨 <span data-i18n="tabStickers">裝飾貼紙</span>
+          </button>
+          <button id="tabBrushes" type="button" class="py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition text-stone-500 hover:text-stone-800">
+            ✨ <span data-i18n="tabBrushes">光影筆刷</span>
+          </button>
+          <button id="tabText" type="button" class="py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition text-stone-500 hover:text-stone-800">
+            ✍️ <span data-i18n="tabText">寫上祝福</span>
+          </button>
+        </div>
+
+        <!-- Stickers Panel -->
+        <div id="stickersPanel" class="flex-1 flex flex-col min-h-0">
+          <!-- Category Filter Pills -->
+          <div id="stickerCategories" class="flex items-center gap-1.5 pb-2 overflow-x-auto">
+            <!-- Populated by JS -->
+          </div>
+          <!-- Sticker Grid -->
+          <div id="stickerGrid" class="grid grid-cols-4 sm:grid-cols-5 gap-1.5 sm:gap-2 overflow-y-auto max-h-[210px] sm:max-h-[300px] lg:max-h-[410px] pr-1 pb-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Brushes Panel -->
+        <div id="brushesPanel" class="hidden flex-1 flex flex-col gap-3">
+          <p id="brushGuide" class="text-xs text-stone-500">直接在左側畫布上滑動即可繪製節慶特效光影與粉塵：</p>
+          <div class="grid grid-cols-2 gap-2 sm:gap-2.5">
+            <button data-brush="sparkle" class="brush-btn p-3 rounded-2xl border-2 border-amber-500 bg-amber-50/70 text-left flex items-center gap-3 transition">
+              <span class="w-10 h-10 rounded-xl bg-amber-200/70 flex items-center justify-center text-xl">✨</span>
+              <div>
+                <div class="text-sm font-bold text-stone-800" data-i18n="brushSparkle">星光閃粉</div>
+                <div class="text-xs text-stone-500" data-i18n="brushSparkleDesc">柔和金色雪花與星塵</div>
+              </div>
+            </button>
+            <button data-brush="lights" class="brush-btn p-3 rounded-2xl border border-stone-200 bg-white hover:bg-stone-50 text-left flex items-center gap-3 transition">
+              <span class="w-10 h-10 rounded-xl bg-rose-100 flex items-center justify-center text-xl">🏮</span>
+              <div>
+                <div class="text-sm font-bold text-stone-800" data-i18n="brushLights">暖光燈串</div>
+                <div class="text-xs text-stone-500" data-i18n="brushLightsDesc">會發光的節慶小燈泡</div>
+              </div>
+            </button>
+            <button data-brush="petals" class="brush-btn p-3 rounded-2xl border border-stone-200 bg-white hover:bg-stone-50 text-left flex items-center gap-3 transition">
+              <span class="w-10 h-10 rounded-xl bg-pink-100 flex items-center justify-center text-xl">🌸</span>
+              <div>
+                <div class="text-sm font-bold text-stone-800" data-i18n="brushPetals">花瓣彩紙</div>
+                <div class="text-xs text-stone-500" data-i18n="brushPetalsDesc">繽紛飄落的花瓣與彩屑</div>
+              </div>
+            </button>
+            <button data-brush="eraser" class="brush-btn p-3 rounded-2xl border border-stone-200 bg-white hover:bg-stone-50 text-left flex items-center gap-3 transition">
+              <span class="w-10 h-10 rounded-xl bg-stone-100 flex items-center justify-center text-xl">🧹</span>
+              <div>
+                <div class="text-sm font-bold text-stone-800" data-i18n="brushEraser">筆畫橡皮擦</div>
+                <div class="text-xs text-stone-500" data-i18n="brushEraserDesc">點擊或滑過筆畫即可擦除</div>
+              </div>
+            </button>
+          </div>
+          <div class="mt-auto pt-2 flex justify-end">
+            <button id="clearStrokesBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700">
+              <span data-i18n="clearStrokes">僅清除手繪筆畫</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Text / Blessing Panel -->
+        <div id="textPanel" class="hidden flex-1 flex flex-col gap-2.5 text-xs sm:text-sm overflow-y-auto max-h-[260px] sm:max-h-[420px] pr-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/80 border border-amber-200/80 rounded-xl px-3 py-2">
+            <label class="flex items-center gap-2 font-semibold text-stone-700 cursor-pointer text-xs">
+              <input id="showTextOnCardToggle" type="checkbox" checked class="w-4 h-4 accent-amber-700 rounded" />
+              <span data-i18n="showTextOnCard">即時顯示祝福文字在卡片上</span>
+            </label>
+            <div class="flex items-center gap-1">
+              <button type="button" data-textpos="top" class="textpos-btn px-2 py-0.5 rounded-lg text-xs font-semibold bg-white border border-stone-300 text-stone-600" data-i18n="posTop">上</button>
+              <button type="button" data-textpos="center" class="textpos-btn px-2 py-0.5 rounded-lg text-xs font-semibold bg-white border border-stone-300 text-stone-600" data-i18n="posCenter">中</button>
+              <button type="button" data-textpos="bottom" class="textpos-btn px-2 py-0.5 rounded-lg text-xs font-semibold bg-amber-700 text-white border border-amber-700" data-i18n="posBottom">下</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1" data-i18n="greetingLabel">祝賀標題（可自行輸入）</label>
+            <input id="inlineGreetingInput" type="text" maxlength="20" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-800 font-bold text-sm" />
+            <div id="inlineGreetingChips" class="flex flex-wrap gap-1 mt-1.5"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1" data-i18n="messageLabel">內頁祝福語（最多 40 字）</label>
+            <textarea id="inlineMessageInput" rows="2" maxlength="40" placeholder="輸入你想說的祝福..." class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-800 resize-none text-sm"></textarea>
+            <div id="inlineMessageChips" class="flex flex-wrap gap-1 mt-1"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1" data-i18n="toLabel">收件人（選填）</label>
+              <input id="inlineRecipientInput" type="text" maxlength="16" placeholder="例如：親愛的朋友" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-800 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1" data-i18n="fromLabel">寄件人（選填）</label>
+              <input id="inlineSenderInput" type="text" maxlength="16" placeholder="例如：小熊" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-800 text-xs" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PLAYBACK / RECIPIENT VIEW -->
+    <main id="playbackView" class="hidden p-4 sm:p-8 flex flex-col items-center justify-center min-h-[600px] bg-black/5">
+      <div class="w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 mb-4">
+        <button id="backToEditBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/90 hover:bg-white text-stone-700 border border-stone-300 shadow-sm transition">
+          ← <span data-i18n="backToEdit">返回編輯</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="bgmTogglePlayback" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/90 hover:bg-white text-amber-900 border border-amber-300 shadow-sm transition">
+            🎵 <span id="bgmPlaybackLabel">音樂：開</span>
+          </button>
+          <button id="replayAnimBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/90 hover:bg-white text-stone-700 border border-stone-300 shadow-sm transition">
+            ↻ <span data-i18n="replay">再看一次</span>
+          </button>
+          <button id="openShareModalBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white shadow-md hover:brightness-110 transition" style="background-color: #b44332;">
+            🎁 <span data-i18n="saveAndShare">儲存與分享</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Playback Canvas Wrapper -->
+      <div class="relative w-full max-w-[360px] aspect-[9/16] rounded-3xl overflow-hidden canvas-shadow bg-amber-50">
+        <canvas id="playbackCanvas" width="720" height="1280" class="w-full h-full block cursor-pointer"></canvas>
+        <div id="playbackHint" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/60 text-white text-xs px-3.5 py-1.5 rounded-full backdrop-blur-sm whitespace-nowrap">
+          ✨ 點擊賀卡打開祝福
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL 1: Onboarding Guide -->
+  <div id="guideModal" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-amber-50 border-2 border-amber-300 rounded-3xl max-w-md w-full p-6 shadow-2xl relative text-stone-800">
+      <button id="closeGuideBtn" type="button" class="z-10 absolute top-4 right-4 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-stone-600 font-bold flex items-center justify-center">✕</button>
+      <div class="text-center">
+        <div id="guideEmoji" class="text-5xl mb-3 animate-float-slow pointer-events-none">🧧</div>
+        <h2 id="guideTitle" class="text-xl font-bold mb-2">步驟 1：選擇節日與貼紙</h2>
+        <p id="guideDesc" class="text-sm text-stone-600 leading-relaxed mb-5">挑選台灣或中式節日主題，點擊可愛的台灣黑熊、石虎、玉兔與節慶物件放到賀卡上，還能自由縮放、旋轉與調整圖層！</p>
+        <div class="flex items-center justify-center gap-2 mb-5" id="guideDots">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-700"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-300"></span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <button id="guidePrevBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-50 invisible">上一步</button>
+          <button id="guideNextBtn" type="button" class="px-5 py-2 rounded-xl text-xs font-bold text-white shadow-md" style="background-color: #b44332;">下一步 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Card Finishing (Cover & Message) -->
+  <div id="finishModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-amber-50 border-2 border-amber-300 rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative text-stone-800 my-auto">
+      <button id="closeFinishBtn" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-stone-600 font-bold flex items-center justify-center">✕</button>
+      <h2 class="text-lg sm:text-xl font-bold mb-4 flex items-center gap-2">✉️ <span data-i18n="finishTitle">卡片封面與祝福語設定</span></h2>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Left: Live Previews -->
+        <div class="flex flex-col gap-3 items-center justify-center bg-white/70 rounded-2xl p-3 border border-amber-200/70">
+          <div class="text-xs font-semibold text-stone-500" data-i18n="coverPreviewLabel">封面預覽</div>
+          <canvas id="coverPreviewCanvas" width="360" height="250" class="w-full max-w-[260px] rounded-xl shadow border border-amber-200"></canvas>
+          <div class="grid grid-cols-2 gap-2 w-full">
+            <button type="button" data-cover="animals" class="cover-style-btn py-1.5 px-2 rounded-xl text-xs font-bold border-2 border-amber-600 bg-amber-100 text-amber-900">🐾 <span data-i18n="coverAnimals">小動物封面</span></button>
+            <button type="button" data-cover="festive" class="cover-style-btn py-1.5 px-2 rounded-xl text-xs font-bold border border-stone-300 bg-white text-stone-700">🏮 <span data-i18n="coverFestive">節慶意象封面</span></button>
+          </div>
+        </div>
+
+        <!-- Right: Form Inputs -->
+        <div class="flex flex-col gap-2.5 text-xs sm:text-sm">
+          <div>
+            <label class="block text-xs font-semibold text-stone-600 mb-1" data-i18n="greetingLabel">祝賀標題</label>
+            <select id="greetingSelect" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-stone-800 font-medium"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1" data-i18n="toLabel">收件人（選填）</label>
+              <input id="recipientInput" type="text" maxlength="16" placeholder="例如：親愛的朋友" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-800" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-600 mb-1" data-i18n="fromLabel">寄件人（選填）</label>
+              <input id="senderInput" type="text" maxlength="16" placeholder="例如：小熊" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-stone-800" />
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-stone-600" data-i18n="messageLabel">內頁祝福語（最多 40 字）</label>
+              <select id="presetMsgSelect" class="text-xs px-2 py-0.5 rounded-lg bg-white border border-stone-300 text-stone-700 max-w-[150px]"></select>
+            </div>
+            <textarea id="messageInput" rows="3" maxlength="40" class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-stone-800 resize-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="cancelFinishBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white border border-stone-300 text-stone-700 hover:bg-stone-50" data-i18n="back">返回</button>
+        <button id="confirmFinishBtn" type="button" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white shadow-md hover:brightness-110" style="background-color: #b44332;" data-i18n="previewCard">預覽開卡動畫 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Save & Share -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-amber-50 border-2 border-amber-300 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative text-stone-800">
+      <button id="closeShareBtn" type="button" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-stone-600 font-bold flex items-center justify-center">✕</button>
+      <h2 class="text-lg font-bold mb-3">🎁 <span data-i18n="shareModalTitle">儲存與分享賀卡</span></h2>
+
+      <!-- Share Tabs -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-stone-200/70 mb-4">
+        <button id="shareTabExport" type="button" class="py-1.5 rounded-xl text-xs font-bold bg-white text-stone-800 shadow-sm" data-i18n="tabExport">下載圖片 / 影片</button>
+        <button id="shareTabLink" type="button" class="py-1.5 rounded-xl text-xs font-bold text-stone-600" data-i18n="tabLink">連結分享</button>
+      </div>
+
+      <!-- Export Panel -->
+      <div id="shareExportPanel" class="flex flex-col gap-2.5">
+        <button id="dlCardPngBtn" type="button" class="w-full p-3 rounded-2xl bg-white hover:bg-amber-100/60 border border-amber-200 flex items-center justify-between text-left transition shadow-sm">
+          <div>
+            <div class="text-sm font-bold text-stone-800">🖼️ <span data-i18n="dlCard">下載賀卡圖片 (PNG)</span></div>
+            <div class="text-xs text-stone-500" data-i18n="dlCardDesc">含祝福文字與插畫的高畫質賀卡</div>
+          </div>
+          <span class="text-amber-700 font-bold text-xs">PNG</span>
+        </button>
+
+        <div class="p-3 rounded-2xl bg-white border border-amber-200 flex flex-col gap-2 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-stone-800">📱 <span data-i18n="dlWallpaper">下載手機桌布 (PNG)</span></div>
+              <div class="text-xs text-stone-500" data-i18n="dlWallpaperDesc">選擇手機螢幕比例輸出</div>
+            </div>
+            <select id="wallpaperRatio" class="text-xs px-2 py-1 rounded-lg bg-stone-100 border border-stone-300">
+              <option value="9:19.5">9 : 19.5</option>
+              <option value="9:16">9 : 16</option>
+              <option value="3:4">3 : 4</option>
+            </select>
+          </div>
+          <button id="dlWallpaperBtn" type="button" class="w-full py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition" data-i18n="dlWallpaperAction">下載桌布</button>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-white border border-amber-200 flex flex-col gap-2 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-sm font-bold text-stone-800">🎬 <span data-i18n="dlVideo">產生動態祝福影片</span></div>
+              <div class="text-xs text-stone-500" data-i18n="dlVideoDesc">6 秒開卡動畫＋原創應景音樂</div>
+            </div>
+            <span class="text-rose-700 font-bold text-xs">VIDEO</span>
+          </div>
+          <button id="dlVideoBtn" type="button" class="w-full py-2 rounded-xl text-white text-xs font-bold transition shadow-sm" style="background-color: #b44332;" data-i18n="dlVideoAction">錄製並下載影片</button>
+          <div id="videoProgressWrap" class="hidden">
+            <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden">
+              <div id="videoProgressBar" class="h-full bg-amber-600 transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <div id="videoStatusText" class="text-xs text-center text-stone-500 mt-1">錄製中...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Link Panel -->
+      <div id="shareLinkPanel" class="hidden flex flex-col gap-3">
+        <p class="text-xs text-stone-600 leading-relaxed" data-i18n="shareLinkDesc">
+          已將您的節日主題、貼紙位置、手繪筆畫與祝福文字編碼至網址中！對方打開連結即可看到開卡動畫與背景音樂。
+        </p>
+        <div class="flex gap-1.5">
+          <input id="shareUrlInput" type="text" readonly class="flex-1 px-3 py-2 rounded-xl bg-white border border-stone-300 text-xs font-mono text-stone-600" />
+          <button id="copyUrlBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shrink-0" style="background-color: #b44332;" data-i18n="copyLink">複製</button>
+        </div>
+        <div id="copyToast" class="hidden text-xs text-emerald-700 font-semibold text-center">✓ 已複製分享連結！</div>
+        <button id="testRecipientBtn" type="button" class="w-full py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold border border-amber-300 transition" data-i18n="testRecipient">
+          👀 模擬收件人開啟此連結
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. I18N & HOLIDAY THEMES DATA
+    // =========================================================================
+    const I18N = {
+      zh: {
+        appTitle: "台灣節慶小動物賀卡工作室",
+        appSubtitle: "挑選節日、裝飾貼紙、繪製光影，製作專屬祝福賀卡",
+        undo: "復原", redo: "重做", clear: "全部清除", autoDecorate: "一鍵裝飾", done: "完成設計 →",
+        tabStickers: "裝飾貼紙", tabBrushes: "光影筆刷", tabText: "寫上祝福",
+        showTextOnCard: "即時顯示祝福文字在卡片上", posTop: "上", posCenter: "中", posBottom: "下",
+        brushSparkle: "星光閃粉", brushSparkleDesc: "柔和金色雪花與星塵",
+        brushLights: "暖光燈串", brushLightsDesc: "會發光的節慶小燈泡",
+        brushPetals: "花瓣彩紙", brushPetalsDesc: "繽紛飄落的花瓣與彩屑",
+        brushEraser: "筆畫橡皮擦", brushEraserDesc: "滑過筆畫即可擦除",
+        clearStrokes: "僅清除手繪筆畫",
+        canvasHint: "點擊右側貼紙放置，拖曳可移動位置",
+        backToEdit: "返回編輯", replay: "再看一次", saveAndShare: "儲存與分享",
+        tapToOpen: "✨ 點擊賀卡打開祝福", tapToSway: "✨ 點擊貼紙會搖晃喔！",
+        finishTitle: "卡片封面與祝福語設定", coverPreviewLabel: "封面預覽",
+        coverAnimals: "小動物封面", coverFestive: "節慶意象封面",
+        greetingLabel: "祝賀標題", toLabel: "收件人（選填）", fromLabel: "寄件人（選填）",
+        messageLabel: "內頁祝福語（最多 40 字）", back: "返回", previewCard: "預覽開卡動畫 →",
+        shareModalTitle: "儲存與分享賀卡", tabExport: "下載圖片 / 影片", tabLink: "連結分享",
+        dlCard: "下載賀卡圖片 (PNG)", dlCardDesc: "含祝福文字與插畫的高畫質賀卡",
+        dlWallpaper: "下載手機桌布 (PNG)", dlWallpaperDesc: "選擇手機螢幕比例輸出", dlWallpaperAction: "下載桌布",
+        dlVideo: "產生動態祝福影片", dlVideoDesc: "6 秒開卡動畫＋原創應景音樂", dlVideoAction: "錄製並下載影片",
+        shareLinkDesc: "已將您的節日主題、貼紙位置、手繪筆畫與祝福文字編碼至網址中！對方打開連結即可看到開卡動畫與背景音樂。",
+        copyLink: "複製", testRecipient: "👀 模擬收件人開啟此連結",
+        catFeatured: "✨ 本節日推薦", catAll: "全部", catAnimals: "小動物", catDecor: "節慶裝飾", catGifts: "禮物美食",
+        remove: "移除", confirm: "決定", themeTag: "當前節日主題",
+        bgmOn: "音樂：開", bgmOff: "音樂：關",
+        toPrefix: "給 ", fromPrefix: "From ",
+        guide: [
+          { emoji: "🧧", title: "步驟 1：選擇節日與裝飾", desc: "挑選農曆新年、元宵、中秋、端午或生日主題，點擊可愛的台灣黑熊、石虎、玉兔與節慶貼紙放到賀卡上，還能縮放、旋轉與調整圖層！" },
+          { emoji: "✨", title: "步驟 2：手繪光影與寫下祝福", desc: "切換到「光影筆刷」畫出閃亮燈串或花瓣，或在「寫上祝福」直接打字填入祝福語，即時預覽在卡片上！" },
+          { emoji: "🎬", title: "步驟 3：輸出圖片、影片與連結", desc: "完成後可欣賞開卡動畫與應景音樂，並一鍵匯出 PNG 賀卡、手機桌布、動態影片或分享連結！" }
+        ],
+        prev: "上一步", next: "下一步 →", start: "開始製作賀卡！"
+      },
+      en: {
+        appTitle: "Taiwanese Holiday Card Studio",
+        appSubtitle: "Pick a festival, place cute stickers, draw lights & share",
+        undo: "Undo", redo: "Redo", clear: "Clear", autoDecorate: "Auto-Decorate", done: "Finish →",
+        tabStickers: "Stickers", tabBrushes: "Brushes", tabText: "Blessing",
+        showTextOnCard: "Show blessing text live on card", posTop: "Top", posCenter: "Mid", posBottom: "Bot",
+        brushSparkle: "Star Dust", brushSparkleDesc: "Soft golden sparkles & snow",
+        brushLights: "Warm Lights", brushLightsDesc: "Glowing festive string lights",
+        brushPetals: "Petals & Confetti", brushPetalsDesc: "Floating blossoms & confetti",
+        brushEraser: "Stroke Eraser", brushEraserDesc: "Swipe over strokes to erase",
+        clearStrokes: "Clear Brush Strokes Only",
+        canvasHint: "Click a sticker to place, drag to move",
+        backToEdit: "Back to Edit", replay: "Replay", saveAndShare: "Save & Share",
+        tapToOpen: "✨ Tap card to open", tapToSway: "✨ Tap decorations to sway!",
+        finishTitle: "Cover & Message Settings", coverPreviewLabel: "Cover Preview",
+        coverAnimals: "Cute Animals", coverFestive: "Festive Art",
+        greetingLabel: "Greeting Title", toLabel: "To (Optional)", fromLabel: "From (Optional)",
+        messageLabel: "Inside Message (Max 40 chars)", back: "Back", previewCard: "Preview Card →",
+        shareModalTitle: "Save & Share Card", tabExport: "Download Image / Video", tabLink: "Share Link",
+        dlCard: "Download Card Image (PNG)", dlCardDesc: "High-res greeting card with message",
+        dlWallpaper: "Download Wallpaper (PNG)", dlWallpaperDesc: "Pick your phone aspect ratio", dlWallpaperAction: "Download Wallpaper",
+        dlVideo: "Generate Animated Video", dlVideoDesc: "6s opening animation + original music", dlVideoAction: "Record & Download Video",
+        shareLinkDesc: "Your theme, stickers, brush strokes, and message are encoded right in the URL! Anyone opening it sees the animated card.",
+        copyLink: "Copy", testRecipient: "👀 Preview Recipient View",
+        catFeatured: "✨ For Holiday", catAll: "All", catAnimals: "Animals", catDecor: "Decorations", catGifts: "Gifts & Food",
+        remove: "Remove", confirm: "Done", themeTag: "Current Holiday",
+        bgmOn: "Music: ON", bgmOff: "Music: OFF",
+        toPrefix: "To: ", fromPrefix: "From: ",
+        guide: [
+          { emoji: "🧧", title: "Step 1: Pick Holiday & Stickers", desc: "Choose Lunar New Year, Lantern, Mid-Autumn, Dragon Boat, or Birthday. Place cute Taiwanese animals & festive stickers, resize, rotate, and reorder layers!" },
+          { emoji: "✨", title: "Step 2: Draw Lights & Write Blessing", desc: "Use Glow Brushes to paint sparkling dust or petals, and switch to Blessing to type your personal message live onto the card!" },
+          { emoji: "🎬", title: "Step 3: Export Image, Video & Link", desc: "Enjoy the interactive opening animation with original music, and export PNGs, animated video, or a shareable link!" }
+        ],
+        prev: "Prev", next: "Next →", start: "Start Decorating!"
+      }
+    };
+
+    const THEMES = {
+      cny: {
+        id: "cny", icon: "🧧",
+        name: { zh: "農曆新年", en: "Lunar New Year" },
+        banner: { zh: "農曆新年 · 平安喜樂", en: "Lunar New Year · Joy & Luck" },
+        outerBg: "#7A1C1C", panelBg: "#FDF5EC", cardBg: "#FFF9F0", accent: "#C83228", gold: "#D4AF37",
+        greetings: {
+          zh: ["新年快樂", "大吉大利", "恭賀新禧", "歲歲平安"],
+          en: ["Happy Lunar New Year", "Good Fortune", "Peace & Joy", "Prosperous New Year"]
+        },
+        messages: {
+          zh: ["新年平安順心，財源滾滾來！", "願你新的一年天天開心、健康平安", "大吉大利，事事順心如意！", "福氣滿滿，好運一整年！"],
+          en: ["Wishing you joy, health & good fortune!", "May the New Year bring peace & luck!", "Happiness and prosperity all year long!"]
+        },
+        melody: [523.25, 587.33, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33, 523.25, 587.33, 659.25, 523.25, 392.00, 523.25, 0],
+        tempoMs: 320
+      },
+      lantern: {
+        id: "lantern", icon: "🏮",
+        name: { zh: "元宵燈會", en: "Lantern Festival" },
+        banner: { zh: "元宵佳節 · 天燈祈福", en: "Lantern Festival · Wishes" },
+        outerBg: "#1B2541", panelBg: "#F7F4EE", cardBg: "#FFF8EC", accent: "#D9532F", gold: "#F4A261",
+        greetings: {
+          zh: ["元宵節快樂", "花好月圓", "天燈祈福", "圓圓滿滿"],
+          en: ["Happy Lantern Festival", "Wishes Come True", "Bright & Warm Night", "Full Moon Joy"]
+        },
+        messages: {
+          zh: ["願你寫下的每個心願都像天燈一樣實現！", "吃湯圓，願我們年年圓滿順心", "燈火溫暖夜晚，祝福伴你左右"],
+          en: ["May all your sky-lantern wishes come true!", "Warmth, light, and sweet moments to you!", "Wishing you a bright and joyful year!"]
+        },
+        melody: [440.00, 523.25, 587.33, 659.25, 587.33, 523.25, 440.00, 392.00, 440.00, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 0],
+        tempoMs: 380
+      },
+      midautumn: {
+        id: "midautumn", icon: "🥮",
+        name: { zh: "中秋節", en: "Mid-Autumn" },
+        banner: { zh: "中秋佳節 · 月圓人團圓", en: "Mid-Autumn · Full Moon" },
+        outerBg: "#1D3B35", panelBg: "#F6F6F0", cardBg: "#FFFDF5", accent: "#B86B28", gold: "#E9C46A",
+        greetings: {
+          zh: ["中秋佳節愉快", "月圓人團圓", "花好月圓", "千里共嬋娟"],
+          en: ["Happy Mid-Autumn", "Full Moon Reunion", "Sweet Mooncakes", "Moonlit Wishes"]
+        },
+        messages: {
+          zh: ["月圓人團圓，祝你中秋節快樂！", "吃月餅賞明月，平安健康每一天", "千里共嬋娟，把滿滿的思念送給你"],
+          en: ["Under the same bright moon, wishing you joy!", "Happy Mid-Autumn Festival to you & yours!", "Sweet mooncakes and warm reunions!"]
+        },
+        melody: [392.00, 440.00, 523.25, 659.25, 587.33, 523.25, 440.00, 392.00, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63, 0],
+        tempoMs: 420
+      },
+      dragonboat: {
+        id: "dragonboat", icon: "🐉",
+        name: { zh: "端午節", en: "Dragon Boat" },
+        banner: { zh: "端午安康 · 粽葉飄香", en: "Dragon Boat · Peace & Health" },
+        outerBg: "#1E4B3A", panelBg: "#F4F8F4", cardBg: "#FAFCF9", accent: "#2A7B5C", gold: "#D9A036",
+        greetings: {
+          zh: ["端午安康", "粽葉飄香", "平安順遂", "幸福包中"],
+          en: ["Happy Dragon Boat", "Peace & Good Health", "Lucky Zongzi", "Stay Healthy"]
+        },
+        messages: {
+          zh: ["端午安康！祝你什麼好運都「包中」！", "粽香傳情，願你天天平安健康", "天氣漸熱，記得多喝水保持好心情喔"],
+          en: ["Wishing you health, energy & luck!", "Happy Dragon Boat Festival!", "Stay cool, healthy, and happy!"]
+        },
+        melody: [523.25, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 392.00, 440.00, 523.25, 587.33, 659.25, 587.33, 523.25, 392.00, 0],
+        tempoMs: 300
+      },
+      birthday: {
+        id: "birthday", icon: "🎂",
+        name: { zh: "生日祝福", en: "Birthday" },
+        banner: { zh: "生日快樂 · 天天開心", en: "Happy Birthday · Celebrate" },
+        outerBg: "#5B3A31", panelBg: "#FDF5F2", cardBg: "#FFF9F6", accent: "#D65A6E", gold: "#E8A838",
+        greetings: {
+          zh: ["生日快樂", "天天開心", "夢想成真", "歲歲年年"],
+          en: ["Happy Birthday!", "Make a Wish!", "Best Wishes", "Celebrate Today"]
+        },
+        messages: {
+          zh: ["祝你生日快樂！願每個願望都成真！", "新的一歲繼續閃閃發亮、健康快樂！", "今天你是主角，要開開心心吃蛋糕喔！"],
+          en: ["Happy Birthday! May all your dreams come true!", "Wishing you another wonderful year ahead!", "Have the sweetest birthday celebration!"]
+        },
+        melody: [392.00, 392.00, 440.00, 392.00, 523.25, 493.88, 0, 392.00, 392.00, 440.00, 392.00, 587.33, 523.25, 0, 659.25, 523.25],
+        tempoMs: 340
+      }
+    };
+
+    // =========================================================================
+    // 2. ORIGINAL PROCEDURAL VECTOR STICKERS (Copyright-Free)
+    // =========================================================================
+    const STICKER_DEFS = [
+      // Animals (8)
+      { id: "bear", cat: "animals", themes: ["cny", "lantern", "dragonboat", "birthday"], zh: "台灣黑熊", en: "Black Bear" },
+      { id: "leopardcat", cat: "animals", themes: ["cny", "dragonboat", "birthday"], zh: "可愛石虎", en: "Leopard Cat" },
+      { id: "rabbit", cat: "animals", anim: true, themes: ["lantern", "midautumn", "birthday"], zh: "小玉兔", en: "Jade Rabbit" },
+      { id: "orangecat", cat: "animals", anim: true, themes: ["cny", "midautumn", "birthday"], zh: "招財橘貓", en: "Lucky Cat" },
+      { id: "bird", cat: "animals", anim: true, themes: ["cny", "lantern", "midautumn"], zh: "台灣喜鵲", en: "Magpie" },
+      { id: "shiba", cat: "animals", themes: ["cny", "birthday", "lantern"], zh: "圍巾柴犬", en: "Shiba Pup" },
+      { id: "liondance", cat: "animals", anim: true, themes: ["cny", "lantern"], zh: "開運舞獅", en: "Lion Dance" },
+      { id: "dragon", cat: "animals", anim: true, themes: ["cny", "dragonboat"], zh: "Ｑ版祥龍", en: "Baby Dragon" },
+      // Decorations (17)
+      { id: "lantern", cat: "decor", anim: true, themes: ["cny", "lantern", "midautumn"], zh: "宮燈紅燈籠", en: "Red Lantern" },
+      { id: "skylantern", cat: "decor", anim: true, themes: ["lantern", "cny"], zh: "平溪天燈", en: "Sky Lantern" },
+      { id: "rabbitlantern", cat: "decor", anim: true, themes: ["lantern", "midautumn"], zh: "小兔花燈", en: "Bunny Lantern" },
+      { id: "ingot", cat: "decor", themes: ["cny"], zh: "閃亮金元寶", en: "Gold Ingot" },
+      { id: "fu", cat: "decor", themes: ["cny", "lantern"], zh: "燙金福春聯", en: "Fu Couplet" },
+      { id: "firecracker", cat: "decor", anim: true, themes: ["cny"], zh: "喜慶鞭炮", en: "Firecracker" },
+      { id: "plum", cat: "decor", themes: ["cny", "lantern"], zh: "報春梅花", en: "Plum Blossom" },
+      { id: "osmanthus", cat: "decor", themes: ["midautumn"], zh: "金桂花枝", en: "Osmanthus" },
+      { id: "mooncake", cat: "decor", themes: ["midautumn"], zh: "蛋黃月餅", en: "Mooncake" },
+      { id: "pomelo", cat: "decor", themes: ["midautumn"], zh: "戴帽柚子", en: "Pomelo Hat" },
+      { id: "zongzi", cat: "decor", themes: ["dragonboat"], zh: "端午肉粽", en: "Zongzi" },
+      { id: "sachet", cat: "decor", anim: true, themes: ["dragonboat"], zh: "刺繡香包", en: "Sachet" },
+      { id: "dragonboat", cat: "decor", anim: true, themes: ["dragonboat"], zh: "Ｑ版龍舟", en: "Dragon Boat" },
+      { id: "mugwort", cat: "decor", themes: ["dragonboat"], zh: "艾草菖蒲", en: "Mugwort" },
+      { id: "balloon", cat: "decor", anim: true, themes: ["birthday"], zh: "派對氣球", en: "Balloons" },
+      { id: "star", cat: "decor", anim: true, themes: ["cny", "lantern", "midautumn", "dragonboat", "birthday"], zh: "閃耀金星", en: "Gold Star" },
+      { id: "heart", cat: "decor", themes: ["cny", "lantern", "midautumn", "dragonboat", "birthday"], zh: "暖心愛心", en: "Heart" },
+      // Gifts & Taiwanese Food (9)
+      { id: "redenv", cat: "gifts", themes: ["cny", "birthday"], zh: "燙金大紅包", en: "Red Envelope" },
+      { id: "pineapple", cat: "gifts", themes: ["cny", "birthday"], zh: "旺來鳳梨", en: "Pineapple" },
+      { id: "tangerine", cat: "gifts", themes: ["cny", "lantern"], zh: "大吉橘子", en: "Tangerine" },
+      { id: "tangyuan", cat: "gifts", themes: ["lantern", "cny"], zh: "暖心湯圓", en: "Tangyuan" },
+      { id: "bbq", cat: "gifts", themes: ["midautumn"], zh: "中秋烤肉串", en: "BBQ Skewer" },
+      { id: "boba", cat: "gifts", themes: ["cny", "lantern", "midautumn", "dragonboat", "birthday"], zh: "珍珠奶茶", en: "Bubble Tea" },
+      { id: "mangoice", cat: "gifts", themes: ["dragonboat", "midautumn", "birthday"], zh: "芒果刨冰", en: "Mango Ice" },
+      { id: "giftbox", cat: "gifts", themes: ["birthday", "cny"], zh: "緞帶禮盒", en: "Gift Box" },
+      { id: "cake", cat: "gifts", anim: true, themes: ["birthday"], zh: "草莓蛋糕", en: "Berry Cake" }
+    ];
+
+    function drawSticker(ctx, id, size = 100, timeSec = 0) {
+      ctx.save();
+      const s = size / 100;
+      ctx.scale(s, s);
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+
+      const outline = "#4A3428";
+      const cheek = () => {
+        ctx.fillStyle = "rgba(255, 138, 138, 0.55)";
+        ctx.beginPath(); ctx.ellipse(-18, 8, 6, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(18, 8, 6, 4, 0, 0, Math.PI * 2); ctx.fill();
+      };
+      const cuteEyes = (y = 0) => {
+        ctx.fillStyle = outline;
+        ctx.beginPath(); ctx.arc(-11, y, 3.3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(11, y, 3.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#FFF";
+        ctx.beginPath(); ctx.arc(-12, y - 1, 1.1, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(10, y - 1, 1.1, 0, Math.PI * 2); ctx.fill();
+      };
+
+      switch (id) {
+        case "bear": { // Taiwan Black Bear with V-mark
+          ctx.fillStyle = "#332E2C"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          // Ears
+          ctx.beginPath(); ctx.arc(-22, -26, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(22, -26, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Body
+          ctx.beginPath(); ctx.ellipse(0, 22, 26, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // White V mark
+          ctx.strokeStyle = "#FFF8EE"; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(-12, 16); ctx.lineTo(0, 28); ctx.lineTo(12, 16); ctx.stroke();
+          // Head
+          ctx.fillStyle = "#332E2C"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, -6, 29, 25, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Muzzle
+          ctx.fillStyle = "#E8D5C4";
+          ctx.beginPath(); ctx.ellipse(0, 4, 11, 8, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = outline;
+          ctx.beginPath(); ctx.ellipse(0, 1, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+          // White eyes on dark fur
+          ctx.fillStyle = "#FFF";
+          ctx.beginPath(); ctx.arc(-11, -6, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(11, -6, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#1E1B18";
+          ctx.beginPath(); ctx.arc(-11, -6, 1.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(11, -6, 1.8, 0, Math.PI * 2); ctx.fill();
+          cheek();
+          break;
+        }
+        case "leopardcat": { // Formosan Leopard Cat
+          ctx.fillStyle = "#E9B975"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          // Ears
+          ctx.beginPath(); ctx.moveTo(-25, -14); ctx.lineTo(-22, -36); ctx.lineTo(-8, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(25, -14); ctx.lineTo(22, -36); ctx.lineTo(8, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+          // Body
+          ctx.beginPath(); ctx.ellipse(0, 22, 23, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // Head
+          ctx.beginPath(); ctx.ellipse(0, -4, 28, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          // White eye stripes
+          ctx.strokeStyle = "#FFFDF8"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-7, -14); ctx.lineTo(-4, -22); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(7, -14); ctx.lineTo(4, -22); ctx.stroke();
+          // Spots
+          ctx.fillStyle = "#8C5828";
+          ctx.beginPath(); ctx.arc(-17, -12, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(17, -12, 2.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(-10, 24, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(10, 24, 3, 0, Math.PI * 2); ctx.fill();
+          cuteEyes(-3); cheek();
+          ctx.strokeStyle = outline; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-4, 6); ctx.quadraticCurveTo(0, 10, 4, 6); ctx.stroke();
+          break;
+        }
+        case "rabbit": { // Jade Rabbit with wiggling ears
+          const earWig = Math.sin(timeSec * 4) * 0.1;
+          ctx.fillStyle = "#FFFDF9"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.save(); ctx.translate(-11, -14); ctx.rotate(-0.12 + earWig);
+          ctx.beginPath(); ctx.ellipse(0, -16, 7, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#F8BBD0";
+          ctx.beginPath(); ctx.ellipse(0, -16, 3.5, 12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.save(); ctx.translate(11, -14); ctx.rotate(0.12 - earWig);
+          ctx.fillStyle = "#FFFDF9";
+          ctx.beginPath(); ctx.ellipse(0, -16, 7, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#F8BBD0";
+          ctx.beginPath(); ctx.ellipse(0, -16, 3.5, 12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = "#FFFDF9";
+          ctx.beginPath(); ctx.ellipse(0, 22, 22, 19, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, -3, 27, 23, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          cuteEyes(-4); cheek();
+          ctx.fillStyle = "#F06292";
+          ctx.beginPath(); ctx.arc(0, 3, 2.5, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case "orangecat": { // Lucky Cat with waving paw
+          const wave = Math.sin(timeSec * 4.5) * 0.28;
+          ctx.fillStyle = "#F7A452"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-24, -12); ctx.lineTo(-24, -34); ctx.lineTo(-8, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(24, -12); ctx.lineTo(24, -34); ctx.lineTo(8, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.save(); ctx.translate(22, 14); ctx.rotate(wave - 0.3);
+          ctx.beginPath(); ctx.ellipse(6, -10, 7, 13, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+          ctx.beginPath(); ctx.ellipse(0, 22, 23, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, -4, 27, 23, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFF9F0";
+          ctx.beginPath(); ctx.ellipse(0, 24, 14, 13, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#D63031"; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(-16, 14); ctx.quadraticCurveTo(0, 20, 16, 14); ctx.stroke();
+          ctx.fillStyle = "#FDCB6E"; ctx.strokeStyle = outline; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 20, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          cuteEyes(-4); cheek();
+          break;
+        }
+        case "bird": { // Plump Little Bird with flapping wings
+          const flap = Math.sin(timeSec * 6) * 0.22;
+          ctx.fillStyle = "#FFF8E7"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, 4, 28, 25, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#8D5B4C";
+          ctx.beginPath(); ctx.arc(0, -4, 26, Math.PI, 0); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#A67B5B";
+          ctx.save(); ctx.translate(-22, 4); ctx.rotate(0.2 + flap);
+          ctx.beginPath(); ctx.ellipse(-3, 4, 7, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+          ctx.save(); ctx.translate(22, 4); ctx.rotate(-0.2 - flap);
+          ctx.beginPath(); ctx.ellipse(3, 4, 7, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.restore();
+          cuteEyes(-2); cheek();
+          ctx.fillStyle = "#FFB74D";
+          ctx.beginPath(); ctx.moveTo(-5, 3); ctx.lineTo(5, 3); ctx.lineTo(0, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+          break;
+        }
+        case "shiba": { // Shiba Pup
+          ctx.fillStyle = "#E89B4B"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-24, -12); ctx.lineTo(-22, -34); ctx.lineTo(-8, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(24, -12); ctx.lineTo(22, -34); ctx.lineTo(8, -22); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, 22, 23, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, -4, 28, 24, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFF8EE";
+          ctx.beginPath(); ctx.ellipse(0, 6, 20, 14, 0, 0, Math.PI * 2); ctx.fill();
+          // Eyebrows
+          ctx.fillStyle = "#FFF8EE";
+          ctx.beginPath(); ctx.ellipse(-11, -12, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(11, -12, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+          cuteEyes(-4); cheek();
+          ctx.fillStyle = outline;
+          ctx.beginPath(); ctx.ellipse(0, 3, 4, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case "lantern": { // Red Lantern swaying from top hook
+          const sway = Math.sin(timeSec * 2.5) * 0.12;
+          ctx.translate(0, -40); ctx.rotate(sway); ctx.translate(0, 40);
+          ctx.strokeStyle = "#D4AF37"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, -28); ctx.stroke();
+          ctx.fillStyle = "#D62828"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, 0, 28, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#F77F00"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(0, 0, 14, 26, 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "#F4C430"; ctx.strokeStyle = outline; ctx.lineWidth = 2.5;
+          ctx.fillRect(-13, -30, 26, 7); ctx.strokeRect(-13, -30, 26, 7);
+          ctx.fillRect(-13, 23, 26, 7); ctx.strokeRect(-13, 23, 26, 7);
+          ctx.strokeStyle = "#D62828"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(0, 44); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-5, 32); ctx.lineTo(-7, 42); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(5, 32); ctx.lineTo(7, 42); ctx.stroke();
+          break;
+        }
+        case "skylantern": { // Pingxi Sky Lantern gently bobbing with flickering flame
+          const bob = Math.sin(timeSec * 2.2) * 5;
+          const fl = 1 + Math.sin(timeSec * 12) * 0.15;
+          ctx.translate(0, bob);
+          ctx.fillStyle = "#FF9F43"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-26, -18); ctx.quadraticCurveTo(0, -42, 26, -18);
+          ctx.lineTo(18, 24); ctx.lineTo(-18, 24); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFEAA7";
+          ctx.beginPath(); ctx.ellipse(0, 14, 12 * fl, 10 * fl, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#D63031";
+          ctx.beginPath(); ctx.arc(0, 20, 4, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case "ingot": { // Gold Ingot
+          ctx.fillStyle = "#F6B93B"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-34, -4); ctx.quadraticCurveTo(0, 14, 34, -4);
+          ctx.lineTo(24, 20); ctx.quadraticCurveTo(0, 30, -24, 20); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FAD390";
+          ctx.beginPath(); ctx.ellipse(0, -6, 16, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          break;
+        }
+        case "fu": { // Diamond Spring Couplet
+          ctx.save(); ctx.rotate(Math.PI / 4);
+          ctx.fillStyle = "#D62828"; ctx.strokeStyle = "#F4C430"; ctx.lineWidth = 4;
+          ctx.fillRect(-26, -26, 52, 52); ctx.strokeRect(-26, -26, 52, 52);
+          ctx.restore();
+          ctx.fillStyle = "#FFE8A3"; ctx.font = "bold 30px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("福", 0, 2);
+          break;
+        }
+        case "firecracker": { // Firecrackers with flickering sparks
+          ctx.strokeStyle = outline; ctx.lineWidth = 2.5;
+          [-14, 0, 14].forEach((x, idx) => {
+            ctx.save(); ctx.translate(x, (idx % 2) * 8 - 4); ctx.rotate(idx === 0 ? -0.2 : idx === 2 ? 0.2 : 0);
+            ctx.fillStyle = "#D62828"; ctx.fillRect(-7, -20, 14, 36); ctx.strokeRect(-7, -20, 14, 36);
+            ctx.fillStyle = "#F4C430"; ctx.fillRect(-7, -15, 14, 5); ctx.fillRect(-7, 6, 14, 5);
+            ctx.restore();
+          });
+          if (timeSec > 0) {
+            const sp = 4.5 + Math.sin(timeSec * 16) * 2.5;
+            ctx.fillStyle = "#FFD166";
+            ctx.beginPath(); ctx.arc(0, 26, sp, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#FF6B6B";
+            ctx.beginPath(); ctx.arc(0, 26, sp * 0.5, 0, Math.PI * 2); ctx.fill();
+          }
+          break;
+        }
+        case "mooncake": { // Mooncake
+          ctx.fillStyle = "#D98A3C"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            ctx.beginPath(); ctx.arc(Math.cos(a) * 20, Math.sin(a) * 20, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+          ctx.fillStyle = "#E5A052";
+          ctx.beginPath(); ctx.arc(0, 0, 25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#8B4513"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "#8B4513"; ctx.font = "bold 18px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("月", 0, 1);
+          break;
+        }
+        case "pomelo": { // Pomelo
+          ctx.fillStyle = "#A3CB38"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, -30); ctx.quadraticCurveTo(30, -8, 26, 20); ctx.quadraticCurveTo(0, 32, -26, 20); ctx.quadraticCurveTo(-30, -8, 0, -30); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#009432";
+          ctx.beginPath(); ctx.ellipse(10, -28, 10, 5, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          cuteEyes(2); cheek();
+          break;
+        }
+        case "zongzi": { // Zongzi
+          ctx.fillStyle = "#4B8B56"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, -28); ctx.quadraticCurveTo(32, 18, 24, 24); ctx.quadraticCurveTo(0, 30, -24, 24); ctx.quadraticCurveTo(-32, 18, 0, -28); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#EADBC8"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-14, 2); ctx.lineTo(14, 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(0, 26); ctx.stroke();
+          cuteEyes(10);
+          break;
+        }
+        case "sachet": { // Dragon Boat Sachet swaying
+          const sway = Math.sin(timeSec * 2.6) * 0.11;
+          ctx.translate(0, -36); ctx.rotate(sway); ctx.translate(0, 36);
+          ctx.strokeStyle = "#D4AF37"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, -36); ctx.lineTo(0, -22); ctx.stroke();
+          ctx.fillStyle = "#E84393"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(24, 0); ctx.lineTo(0, 24); ctx.lineTo(-24, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FD79A8";
+          ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#FDCB6E"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(0, 24); ctx.lineTo(0, 40); ctx.stroke();
+          break;
+        }
+        case "balloon": {
+          ctx.translate(0, Math.sin(timeSec * 2.4) * 4);
+          ctx.strokeStyle = outline; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, 20); ctx.quadraticCurveTo(-6, 32, 2, 42); ctx.stroke();
+          ctx.fillStyle = "#FF6B81"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, -6, 24, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "rgba(255,255,255,0.45)";
+          ctx.beginPath(); ctx.ellipse(-8, -16, 5, 9, -0.3, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case "star": {
+          const pulse = 1 + Math.sin(timeSec * 4) * 0.08;
+          ctx.scale(pulse, pulse);
+          ctx.fillStyle = "#FFD166"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const r = i % 2 === 0 ? 32 : 14;
+            const a = (i * Math.PI) / 5 - Math.PI / 2;
+            ctx[i === 0 ? "moveTo" : "lineTo"](Math.cos(a) * r, Math.sin(a) * r);
+          }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          break;
+        }
+        case "heart": {
+          ctx.fillStyle = "#FF6B81"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(0, 26);
+          ctx.bezierCurveTo(-36, 4, -34, -26, -12, -26);
+          ctx.bezierCurveTo(-2, -26, 0, -14, 0, -14);
+          ctx.bezierCurveTo(0, -14, 2, -26, 12, -26);
+          ctx.bezierCurveTo(34, -26, 36, 4, 0, 26);
+          ctx.fill(); ctx.stroke();
+          break;
+        }
+        case "redenv": {
+          ctx.fillStyle = "#D62828"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.roundRect(-22, -30, 44, 60, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#B71C1C";
+          ctx.beginPath(); ctx.moveTo(-22, -26); ctx.lineTo(0, -4); ctx.lineTo(22, -26); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#F4C430";
+          ctx.beginPath(); ctx.arc(0, -4, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          break;
+        }
+        case "giftbox": {
+          ctx.fillStyle = "#FF7675"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.fillRect(-24, -12, 48, 40); ctx.strokeRect(-24, -12, 48, 40);
+          ctx.fillStyle = "#FDCB6E";
+          ctx.fillRect(-6, -12, 12, 40);
+          ctx.fillRect(-27, -20, 54, 12); ctx.strokeRect(-27, -20, 54, 12);
+          ctx.beginPath(); ctx.ellipse(-9, -25, 9, 5, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(9, -25, 9, 5, 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          break;
+        }
+        case "tangerine": {
+          ctx.fillStyle = "#F39C12"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, 4, 26, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#27AE60";
+          ctx.beginPath(); ctx.ellipse(8, -18, 10, 5, -0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          cuteEyes(3); cheek();
+          break;
+        }
+        case "boba": { // Bubble Tea!
+          ctx.fillStyle = "#E6BE8A"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-18, -18); ctx.lineTo(18, -18); ctx.lineTo(14, 28); ctx.lineTo(-14, 28); ctx.closePath(); ctx.fill(); ctx.stroke();
+          // Straw
+          ctx.fillStyle = "#FF7675"; ctx.fillRect(3, -38, 7, 20); ctx.strokeRect(3, -38, 7, 20);
+          // Lid
+          ctx.fillStyle = "#FFF"; ctx.fillRect(-21, -22, 42, 6); ctx.strokeRect(-21, -22, 42, 6);
+          // Pearls
+          ctx.fillStyle = "#2D1E17";
+          [-8, 0, 8, -4, 5].forEach((px, i) => {
+            ctx.beginPath(); ctx.arc(px, i < 3 ? 21 : 14, 3.3, 0, Math.PI * 2); ctx.fill();
+          });
+          break;
+        }
+        case "tangyuan": {
+          ctx.fillStyle = "#74B9FF"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 4, 26, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFF";
+          ctx.beginPath(); ctx.arc(-9, 0, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFB8C6";
+          ctx.beginPath(); ctx.arc(9, 0, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFF";
+          ctx.beginPath(); ctx.arc(0, -8, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          break;
+        }
+        case "cake": {
+          ctx.fillStyle = "#FFF3E0"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.fillRect(-26, 2, 52, 24); ctx.strokeRect(-26, 2, 52, 24);
+          ctx.fillStyle = "#FFCDD2";
+          ctx.fillRect(-20, -14, 40, 16); ctx.strokeRect(-20, -14, 40, 16);
+          ctx.fillStyle = "#FFF";
+          [-14, -4, 6, 16].forEach(dx => { ctx.beginPath(); ctx.arc(dx, -12, 4, 0, Math.PI * 2); ctx.fill(); });
+          ctx.fillStyle = "#FDCB6E"; ctx.fillRect(-3, -28, 6, 14); ctx.strokeRect(-3, -28, 6, 14);
+          const fl = 1 + Math.sin(timeSec * 14) * 0.18;
+          ctx.fillStyle = "#FF7675"; ctx.beginPath(); ctx.ellipse(0, -34, 4 * fl, 6 * fl, 0, 0, Math.PI * 2); ctx.fill();
+          break;
+        }
+        case "liondance": {
+          ctx.translate(0, -Math.abs(Math.sin(timeSec * 4)) * 4);
+          ctx.rotate(Math.sin(timeSec * 4) * 0.08);
+          ctx.fillStyle = "#D62828"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, 2, 30, 25, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFFDF7";
+          [-20, -10, 0, 10, 20].forEach(fx => {
+            ctx.beginPath(); ctx.arc(fx, -20, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          });
+          ctx.fillStyle = "#F4C430";
+          ctx.beginPath(); ctx.moveTo(-6, -24); ctx.lineTo(0, -38); ctx.lineTo(6, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFF";
+          ctx.beginPath(); ctx.arc(-11, -3, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(11, -3, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = outline;
+          ctx.beginPath(); ctx.arc(-10, -3, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(10, -3, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#F4C430";
+          ctx.beginPath(); ctx.arc(0, 12, 13, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+          break;
+        }
+        case "dragon": {
+          ctx.translate(0, Math.sin(timeSec * 3.5) * 3.5);
+          ctx.fillStyle = "#2ECC71"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, 18, 22, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#F9E79F";
+          ctx.beginPath(); ctx.ellipse(0, 20, 12, 12, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#F4C430";
+          ctx.beginPath(); ctx.moveTo(-14, -22); ctx.lineTo(-20, -38); ctx.lineTo(-6, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(14, -22); ctx.lineTo(20, -38); ctx.lineTo(6, -24); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#2ECC71";
+          ctx.beginPath(); ctx.ellipse(0, -4, 27, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          cuteEyes(-5); cheek();
+          break;
+        }
+        case "rabbitlantern": {
+          const sway = Math.sin(timeSec * 2.8) * 0.12;
+          ctx.translate(0, -40); ctx.rotate(sway); ctx.translate(0, 40);
+          ctx.strokeStyle = outline; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(0, -40); ctx.lineTo(0, -26); ctx.stroke();
+          ctx.fillStyle = "#FFF5E4";
+          ctx.beginPath(); ctx.ellipse(-10, -20, 6, 14, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(10, -20, 6, 14, 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const lg = ctx.createRadialGradient(0, 4, 4, 0, 4, 26);
+          lg.addColorStop(0, "#FFF9C4"); lg.addColorStop(1, "#FFB74D");
+          ctx.fillStyle = lg;
+          ctx.beginPath(); ctx.ellipse(0, 6, 26, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          cuteEyes(4); cheek();
+          break;
+        }
+        case "plum": {
+          ctx.strokeStyle = "#5C3A28"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(-30, 26); ctx.quadraticCurveTo(0, 6, 30, -20); ctx.stroke();
+          const drawFlower = (fx, fy, r) => {
+            ctx.fillStyle = "#FF8FA3"; ctx.strokeStyle = "#C9184A"; ctx.lineWidth = 1.5;
+            for (let i = 0; i < 5; i++) {
+              const a = (i * Math.PI * 2) / 5;
+              ctx.beginPath(); ctx.arc(fx + Math.cos(a) * r, fy + Math.sin(a) * r, r * 0.75, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+            ctx.fillStyle = "#FFD166"; ctx.beginPath(); ctx.arc(fx, fy, r * 0.45, 0, Math.PI * 2); ctx.fill();
+          };
+          drawFlower(-12, 12, 9); drawFlower(14, -6, 10); drawFlower(-2, -16, 7);
+          break;
+        }
+        case "osmanthus": {
+          ctx.strokeStyle = "#4A6741"; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(-26, 28); ctx.quadraticCurveTo(0, 0, 24, -24); ctx.stroke();
+          ctx.fillStyle = "#52B788"; ctx.strokeStyle = outline; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(-12, 8, 12, 5, -0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(14, -4, 12, 5, 0.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFB703";
+          [[-6, -4], [2, -12], [10, -18], [-12, -12], [4, 2]].forEach(([ox, oy]) => {
+            ctx.beginPath(); ctx.arc(ox, oy, 4.5, 0, Math.PI * 2); ctx.fill();
+          });
+          break;
+        }
+        case "dragonboat": {
+          ctx.rotate(Math.sin(timeSec * 3) * 0.08);
+          ctx.fillStyle = "#E63946"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-34, 8); ctx.quadraticCurveTo(0, 26, 34, 8);
+          ctx.lineTo(26, 24); ctx.quadraticCurveTo(0, 34, -26, 24); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          // Dragon head at front
+          ctx.fillStyle = "#2ECC71";
+          ctx.beginPath(); ctx.arc(30, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#F4C430";
+          ctx.beginPath(); ctx.moveTo(28, -10); ctx.lineTo(34, -20); ctx.lineTo(35, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+          // Flag
+          ctx.strokeStyle = "#F4C430"; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(-18, 10); ctx.lineTo(-18, -22); ctx.stroke();
+          ctx.fillStyle = "#F4C430";
+          ctx.beginPath(); ctx.moveTo(-18, -22); ctx.lineTo(0, -14); ctx.lineTo(-18, -6); ctx.closePath(); ctx.fill();
+          break;
+        }
+        case "mugwort": {
+          ctx.fillStyle = "#2D6A4F"; ctx.strokeStyle = outline; ctx.lineWidth = 2.5;
+          [-10, 0, 10].forEach((x, i) => {
+            ctx.save(); ctx.rotate((i - 1) * 0.22);
+            ctx.beginPath(); ctx.ellipse(0, -6, 8, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          });
+          ctx.fillStyle = "#D62828";
+          ctx.fillRect(-10, 10, 20, 7); ctx.strokeRect(-10, 10, 20, 7);
+          break;
+        }
+        case "pineapple": {
+          ctx.fillStyle = "#2ECC71"; ctx.strokeStyle = outline; ctx.lineWidth = 2.5;
+          [-12, 0, 12].forEach((x, i) => {
+            ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(x - 6, -38 + Math.abs(i - 1) * 4); ctx.lineTo(x + 6, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+          });
+          ctx.fillStyle = "#F39C12"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(0, 8, 22, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#D35400"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(14, 20); ctx.moveTo(14, -4); ctx.lineTo(-14, 20); ctx.stroke();
+          cuteEyes(6); cheek();
+          break;
+        }
+        case "bbq": {
+          ctx.strokeStyle = "#A67B5B"; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(-28, 28); ctx.lineTo(28, -28); ctx.stroke();
+          // Meat, pepper, mushroom
+          ctx.strokeStyle = outline; ctx.lineWidth = 2.5;
+          ctx.fillStyle = "#C0392B";
+          ctx.beginPath(); ctx.roundRect(-18, 2, 16, 14, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#27AE60";
+          ctx.beginPath(); ctx.roundRect(-6, -10, 14, 14, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#E67E22";
+          ctx.beginPath(); ctx.arc(12, -14, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          break;
+        }
+        case "mangoice": {
+          ctx.fillStyle = "#FFF"; ctx.strokeStyle = outline; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 10, 26, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FFE599";
+          ctx.beginPath(); ctx.moveTo(-24, 10); ctx.quadraticCurveTo(0, -34, 24, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#FF9F1C";
+          [[-10, 2], [4, 0], [-2, -10], [9, 6]].forEach(([mx, my]) => {
+            ctx.fillRect(mx - 4, my - 4, 8, 8); ctx.strokeRect(mx - 4, my - 4, 8, 8);
+          });
+          break;
+        }
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 3. BACKDROP & BRUSH RENDERING
+    // =========================================================================
+    function drawCardBackdrop(ctx, themeId, w, h, timeSec = 0) {
+      const theme = THEMES[themeId] || THEMES.cny;
+      ctx.save();
+
+      // Base warm paper background
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      if (themeId === "lantern") {
+        grad.addColorStop(0, "#1D2849");
+        grad.addColorStop(0.55, "#2C3A63");
+        grad.addColorStop(1, "#F6E4C4");
+      } else if (themeId === "midautumn") {
+        grad.addColorStop(0, "#1C3536");
+        grad.addColorStop(0.6, "#2D524E");
+        grad.addColorStop(1, "#F4EBD3");
+      } else {
+        grad.addColorStop(0, theme.cardBg);
+        grad.addColorStop(1, "#F8E9D6");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Decorative inner border frame
+      ctx.strokeStyle = theme.gold;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(22, 22, w - 44, h - 44);
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(30, 30, w - 60, h - 60);
+
+      // Theme-specific focal illustration
+      if (themeId === "cny") {
+        // Plum blossom branch from top-right
+        ctx.strokeStyle = "#5C3A28"; ctx.lineWidth = 10; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(w - 20, 120); ctx.quadraticCurveTo(w * 0.6, 170, w * 0.35, 250); ctx.stroke();
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(w * 0.62, 160); ctx.quadraticCurveTo(w * 0.55, 110, w * 0.45, 85); ctx.stroke();
+        const blossoms = [[w*0.35,250],[w*0.48,205],[w*0.62,160],[w*0.45,85],[w*0.75,140],[w*0.26,230]];
+        blossoms.forEach(([bx, by]) => {
+          ctx.fillStyle = "#FF8FA3";
+          for (let i = 0; i < 5; i++) {
+            const a = (i * Math.PI * 2) / 5;
+            ctx.beginPath(); ctx.arc(bx + Math.cos(a)*11, by + Math.sin(a)*11, 8, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = "#FFD166"; ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill();
+        });
+        // Lucky arch / table at bottom
+        ctx.fillStyle = "#C83228";
+        ctx.beginPath(); ctx.ellipse(w / 2, h - 110, w * 0.36, 48, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#D4AF37"; ctx.lineWidth = 4; ctx.stroke();
+      } else if (themeId === "lantern") {
+        // Twinkling stars & glowing sky lanterns
+        ctx.fillStyle = "rgba(255, 240, 180, 0.7)";
+        for (let i = 0; i < 24; i++) {
+          const sx = ((i * 173) % (w - 80)) + 40;
+          const sy = ((i * 97) % (h * 0.55)) + 40;
+          ctx.beginPath(); ctx.arc(sx, sy, (i % 3) + 1.2, 0, Math.PI * 2); ctx.fill();
+        }
+        // Distant floating lanterns
+        [[w*0.25, 220, 0.6], [w*0.72, 170, 0.75], [w*0.5, 310, 0.9]].forEach(([lx, ly, sc], idx) => {
+          const dy = Math.sin(timeSec * 1.5 + idx) * 8;
+          ctx.save(); ctx.translate(lx, ly + dy); ctx.scale(sc, sc);
+          ctx.fillStyle = "rgba(255, 159, 67, 0.85)";
+          ctx.beginPath(); ctx.moveTo(-22,-15); ctx.quadraticCurveTo(0,-34,22,-15); ctx.lineTo(15,20); ctx.lineTo(-15,20); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#FFEAA7"; ctx.beginPath(); ctx.arc(0, 10, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      } else if (themeId === "midautumn") {
+        // Luminous full moon
+        const moonGlow = ctx.createRadialGradient(w * 0.5, 250, 40, w * 0.5, 250, 190);
+        moonGlow.addColorStop(0, "#FFF9D6");
+        moonGlow.addColorStop(0.55, "rgba(255, 232, 163, 0.65)");
+        moonGlow.addColorStop(1, "rgba(255, 232, 163, 0)");
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath(); ctx.arc(w * 0.5, 250, 190, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#FFF6CC";
+        ctx.beginPath(); ctx.arc(w * 0.5, 250, 105, 0, Math.PI * 2); ctx.fill();
+      } else if (themeId === "dragonboat") {
+        // Gentle stylized river waves at bottom
+        for (let row = 0; row < 3; row++) {
+          ctx.fillStyle = row === 0 ? "rgba(42,123,92,0.16)" : row === 1 ? "rgba(42,123,92,0.24)" : "rgba(42,123,92,0.34)";
+          ctx.beginPath();
+          const baseY = h - 190 + row * 45;
+          ctx.moveTo(24, h - 24); ctx.lineTo(24, baseY);
+          for (let x = 24; x <= w - 24; x += 60) {
+            ctx.quadraticCurveTo(x + 30, baseY - 22 + Math.sin(timeSec*2 + row)*6, x + 60, baseY);
+          }
+          ctx.lineTo(w - 24, h - 24); ctx.closePath(); ctx.fill();
+        }
+      } else if (themeId === "birthday") {
+        // Bunting flags at top
+        const colors = ["#FF7675", "#FDCB6E", "#74B9FF", "#55E6C1", "#A29BFE"];
+        for (let i = 0; i < 7; i++) {
+          const fx = 55 + i * ((w - 110) / 7);
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.beginPath(); ctx.moveTo(fx, 34); ctx.lineTo(fx + 65, 34); ctx.lineTo(fx + 32.5, 82); ctx.closePath(); ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawBrushStrokes(ctx, strokes, scaleX = 1, scaleY = 1) {
+      ctx.save();
+      ctx.scale(scaleX, scaleY);
+      for (const stroke of strokes) {
+        const pts = stroke.points;
+        if (!pts || pts.length === 0) continue;
+        if (stroke.type === "sparkle") {
+          for (let i = 0; i < pts.length; i++) {
+            const p = pts[i];
+            ctx.fillStyle = i % 2 === 0 ? "rgba(255, 224, 102, 0.85)" : "rgba(255, 255, 255, 0.9)";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4 + (i % 3) * 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (stroke.type === "lights") {
+          ctx.strokeStyle = "rgba(90, 70, 50, 0.55)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          pts.forEach((p, i) => ctx[i === 0 ? "moveTo" : "lineTo"](p.x, p.y));
+          ctx.stroke();
+          const bulbColors = ["#FF6B6B", "#FFD93D", "#6BCB77", "#4D96FF"];
+          for (let i = 0; i < pts.length; i += 2) {
+            const p = pts[i];
+            const c = bulbColors[(i / 2) % bulbColors.length];
+            ctx.fillStyle = c;
+            ctx.shadowColor = c; ctx.shadowBlur = 12;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+          }
+        } else if (stroke.type === "petals") {
+          const petalColors = ["#FF8FA3", "#FFB3C1", "#FFD166", "#A8E6CF"];
+          pts.forEach((p, i) => {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((i * 0.7) % Math.PI);
+            ctx.fillStyle = petalColors[i % petalColors.length];
+            ctx.beginPath(); ctx.ellipse(0, 0, 8, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          });
+        }
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 4. PROCEDURAL WEB AUDIO MUSIC ENGINE (Copyright-Free)
+    // =========================================================================
+    class MusicEngine {
+      constructor() {
+        this.ctx = null;
+        this.playing = false;
+        this.timer = null;
+        this.step = 0;
+        this.destNode = null;
+        this.masterGain = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.22;
+          this.masterGain.connect(this.ctx.destination);
+          this.destNode = this.ctx.createMediaStreamDestination();
+          this.masterGain.connect(this.destNode);
+        }
+        if (this.ctx.state === "suspended") this.ctx.resume();
+      }
+      playNote(freq, duration = 0.35) {
+        if (!this.ctx || !freq) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.35, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+      playChime() {
+        this.init();
+        this.playNote(880, 0.18);
+        setTimeout(() => this.playNote(1174.66, 0.22), 60);
+      }
+      start(themeId) {
+        this.init();
+        this.stop();
+        this.playing = true;
+        this.step = 0;
+        const theme = THEMES[themeId] || THEMES.cny;
+        const tick = () => {
+          if (!this.playing) return;
+          const t = THEMES[state.theme] || theme;
+          const freq = t.melody[this.step % t.melody.length];
+          if (freq > 0) this.playNote(freq, (t.tempoMs / 1000) * 1.15);
+          this.step++;
+          this.timer = setTimeout(tick, t.tempoMs);
+        };
+        tick();
+      }
+      stop() {
+        this.playing = false;
+        if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+      }
+      toggle(themeId) {
+        if (this.playing) { this.stop(); return false; }
+        this.start(themeId); return true;
+      }
+    }
+    const music = new MusicEngine();
+
+    // =========================================================================
+    // 5. APPLICATION STATE & HISTORY
+    // =========================================================================
+    const state = {
+      lang: "zh",
+      theme: "cny",
+      mode: "stickers", // 'stickers' | 'brushes' | 'text'
+      category: "featured",
+      brush: "sparkle",
+      showTextOnCard: true,
+      textPos: "bottom", // 'top' | 'center' | 'bottom'
+      items: [],   // { uid, id, x, y, scale, rot }
+      strokes: [], // { type, points: [{x, y}] }
+      selectedUid: null,
+      coverStyle: "animals",
+      greeting: "新年快樂",
+      recipient: "",
+      sender: "",
+      message: "新年平安順心，財源滾滾來！",
+      history: [],
+      historyIdx: -1,
+      isPlaybackOpen: false,
+      openProgress: 0,
+      particles: []
+    };
+
+    let uidCounter = 1;
+    function pushHistory() {
+      const snapshot = JSON.stringify({ items: state.items, strokes: state.strokes });
+      state.history = state.history.slice(0, state.historyIdx + 1);
+      state.history.push(snapshot);
+      state.historyIdx = state.history.length - 1;
+      updateHistoryButtons();
+    }
+    function undo() {
+      if (state.historyIdx <= 0) return;
+      state.historyIdx--;
+      const snap = JSON.parse(state.history[state.historyIdx]);
+      state.items = snap.items;
+      state.strokes = snap.strokes;
+      state.selectedUid = null;
+      updateHistoryButtons();
+      renderEditor();
+    }
+    function redo() {
+      if (state.historyIdx >= state.history.length - 1) return;
+      state.historyIdx++;
+      const snap = JSON.parse(state.history[state.historyIdx]);
+      state.items = snap.items;
+      state.strokes = snap.strokes;
+      state.selectedUid = null;
+      updateHistoryButtons();
+      renderEditor();
+    }
+    function updateHistoryButtons() {
+      document.getElementById("undoBtn").disabled = state.historyIdx <= 0;
+      document.getElementById("redoBtn").disabled = state.historyIdx >= state.history.length - 1;
+    }
+
+    // =========================================================================
+    // 6. DOM REFERENCES & RENDERING
+    // =========================================================================
+    const editorCanvas = document.getElementById("editorCanvas");
+    const eCtx = editorCanvas.getContext("2d");
+    const playbackCanvas = document.getElementById("playbackCanvas");
+    const pCtx = playbackCanvas.getContext("2d");
+
+    function applyThemeColors() {
+      const t = THEMES[state.theme];
+      document.body.style.backgroundColor = t.outerBg;
+      document.getElementById("appRoot").style.backgroundColor = t.panelBg;
+      document.getElementById("headerThemeIcon").textContent = t.icon;
+      document.getElementById("themeBannerTitle").textContent = t.banner[state.lang];
+      document.querySelectorAll(".theme-pill").forEach(btn => {
+        const active = btn.dataset.theme === state.theme;
+        btn.className = `theme-pill px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 ${
+          active ? "bg-white text-stone-900 shadow-sm ring-1 ring-amber-400" : "text-stone-600 hover:text-stone-900"
+        }`;
+      });
+    }
+
+    function renderThemeSelector() {
+      const container = document.getElementById("themeSelector");
+      container.innerHTML = "";
+      Object.values(THEMES).forEach(t => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.theme = t.id;
+        btn.innerHTML = `<span>${t.icon}</span><span>${t.name[state.lang]}</span>`;
+        btn.onclick = () => {
+          state.theme = t.id;
+          state.greeting = t.greetings[state.lang][0];
+          state.message = t.messages[state.lang][0];
+          applyThemeColors();
+          renderStickerGrid();
+          syncInlineTextUI();
+          renderEditor();
+          if (music.playing) music.start(state.theme);
+        };
+        container.appendChild(btn);
+      });
+      applyThemeColors();
+    }
+
+    function renderCategories() {
+      const cats = [
+        { id: "featured", label: I18N[state.lang].catFeatured },
+        { id: "all", label: I18N[state.lang].catAll },
+        { id: "animals", label: I18N[state.lang].catAnimals },
+        { id: "decor", label: I18N[state.lang].catDecor },
+        { id: "gifts", label: I18N[state.lang].catGifts }
+      ];
+      const container = document.getElementById("stickerCategories");
+      container.innerHTML = "";
+      cats.forEach(c => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const active = state.category === c.id;
+        btn.className = `px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition ${
+          active ? "bg-amber-700 text-white shadow-sm" : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+        }`;
+        btn.textContent = c.label;
+        btn.onclick = () => { state.category = c.id; renderCategories(); renderStickerGrid(); };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderStickerGrid() {
+      const grid = document.getElementById("stickerGrid");
+      grid.innerHTML = "";
+      let list = STICKER_DEFS.filter(s => {
+        if (state.category === "featured") return s.themes && s.themes.includes(state.theme);
+        if (state.category === "all") return true;
+        return s.cat === state.category;
+      });
+      if (state.category === "all") {
+        list = [...list].sort((a, b) => {
+          const am = a.themes && a.themes.includes(state.theme) ? 0 : 1;
+          const bm = b.themes && b.themes.includes(state.theme) ? 0 : 1;
+          return am - bm;
+        });
+      }
+      list.forEach(s => {
+        const isFeatured = s.themes && s.themes.includes(state.theme);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `p-1.5 sm:p-2 rounded-2xl bg-white hover:bg-amber-50 border ${isFeatured ? "border-amber-300/90" : "border-stone-200"} hover:border-amber-500 flex flex-col items-center gap-1 transition shadow-sm group relative`;
+        const thumb = document.createElement("canvas");
+        thumb.width = 96; thumb.height = 96;
+        thumb.className = "w-11 h-11 sm:w-14 sm:h-14 group-hover:scale-110 transition-transform";
+        const tCtx = thumb.getContext("2d");
+        tCtx.translate(48, 48);
+        drawSticker(tCtx, s.id, 90);
+        const lbl = document.createElement("span");
+        lbl.className = "text-[11px] font-medium text-stone-600 truncate w-full text-center";
+        lbl.textContent = s[state.lang];
+        if (s.anim) {
+          const badge = document.createElement("span");
+          badge.className = "absolute top-1 right-1 text-[10px] leading-none px-1 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold";
+          badge.title = state.lang === "zh" ? "可動裝飾" : "Animated";
+          badge.textContent = "動";
+          btn.appendChild(badge);
+        }
+        btn.appendChild(thumb);
+        btn.appendChild(lbl);
+        btn.onclick = () => {
+          const item = {
+            uid: uidCounter++,
+            id: s.id,
+            x: 350 + (Math.random() - 0.5) * 120,
+            y: 440 + (Math.random() - 0.5) * 140,
+            scale: 1,
+            rot: 0
+          };
+          state.items.push(item);
+          state.selectedUid = item.uid;
+          pushHistory();
+          renderEditor();
+        };
+        grid.appendChild(btn);
+      });
+    }
+
+    function drawLiveBlessingOverlay(ctx, w, h) {
+      if (!state.showTextOnCard) return;
+      if (!state.greeting && !state.message && !state.recipient && !state.sender) return;
+      const t = THEMES[state.theme];
+      const boxW = w - 96;
+      const boxH = 195;
+      const boxX = 48;
+      const boxY = state.textPos === "top" ? 48 : state.textPos === "center" ? (h - boxH) / 2 : h - boxH - 46;
+
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 250, 240, 0.90)";
+      ctx.strokeStyle = t.gold;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = t.accent;
+      ctx.font = "bold 34px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(state.greeting || "", w / 2, boxY + 46);
+
+      ctx.fillStyle = "#3D2B1F";
+      ctx.font = "22px sans-serif";
+      const lines = wrapText(state.message || "", 18);
+      lines.slice(0, 2).forEach((ln, i) => {
+        ctx.fillText(ln, w / 2, boxY + 90 + i * 32);
+      });
+
+      ctx.fillStyle = "#7C6252";
+      ctx.font = "18px sans-serif";
+      if (state.recipient) {
+        ctx.textAlign = "left";
+        ctx.fillText(I18N[state.lang].toPrefix + state.recipient, boxX + 22, boxY + boxH - 18);
+      }
+      if (state.sender) {
+        ctx.textAlign = "right";
+        ctx.fillText(I18N[state.lang].fromPrefix + state.sender, boxX + boxW - 22, boxY + boxH - 18);
+      }
+      ctx.restore();
+    }
+
+    function renderEditor(timeSec = performance.now() / 1000) {
+      const w = editorCanvas.width, h = editorCanvas.height;
+      eCtx.clearRect(0, 0, w, h);
+      drawCardBackdrop(eCtx, state.theme, w, h, timeSec);
+      drawBrushStrokes(eCtx, state.strokes);
+
+      for (const item of state.items) {
+        eCtx.save();
+        eCtx.translate(item.x, item.y);
+        eCtx.rotate((item.rot * Math.PI) / 180);
+        eCtx.scale(item.scale, item.scale);
+        drawSticker(eCtx, item.id, 130, timeSec);
+
+        if (item.uid === state.selectedUid) {
+          eCtx.strokeStyle = "#D4AF37";
+          eCtx.lineWidth = 3 / item.scale;
+          eCtx.setLineDash([8 / item.scale, 6 / item.scale]);
+          eCtx.strokeRect(-65, -65, 130, 130);
+        }
+        eCtx.restore();
+      }
+      drawLiveBlessingOverlay(eCtx, w, h);
+      updateFloatingSelectionUI();
+    }
+
+    setInterval(() => {
+      if (document.getElementById("editorView").classList.contains("hidden")) return;
+      if (isDragging || isDrawing) return;
+      const hasAnim = state.items.some(it => STICKER_DEFS.find(d => d.id === it.id && d.anim));
+      if (hasAnim) renderEditor(performance.now() / 1000);
+    }, 50);
+
+    function updateFloatingSelectionUI() {
+      const modify = document.getElementById("modifyPanel");
+      const zPanel = document.getElementById("zPanel");
+      const idx = state.items.findIndex(i => i.uid === state.selectedUid);
+      if (idx === -1) {
+        modify.classList.add("hidden");
+        zPanel.classList.add("hidden");
+        return;
+      }
+      const item = state.items[idx];
+      modify.classList.remove("hidden");
+      zPanel.classList.remove("hidden");
+      document.getElementById("scaleReadout").textContent = Math.round(item.scale * 100) + "%";
+      const slider = document.getElementById("layerSlider");
+      slider.max = Math.max(0, state.items.length - 1);
+      slider.value = idx;
+    }
+
+    // =========================================================================
+    // 7. CANVAS POINTER INTERACTION (DRAG STICKERS & DRAW BRUSHES)
+    // =========================================================================
+    let isDragging = false;
+    let isDrawing = false;
+    let dragOffset = { x: 0, y: 0 };
+
+    function getCanvasPos(canvas, e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * canvas.width,
+        y: ((clientY - rect.top) / rect.height) * canvas.height
+      };
+    }
+
+    editorCanvas.addEventListener("pointerdown", (e) => {
+      const pos = getCanvasPos(editorCanvas, e);
+      if (state.mode === "brushes") {
+        state.selectedUid = null;
+        if (state.brush === "eraser") {
+          eraseNear(pos);
+        } else {
+          isDrawing = true;
+          state.strokes.push({ type: state.brush, points: [pos] });
+          renderEditor();
+        }
+        return;
+      }
+
+      // Sticker hit-test (top-most first)
+      let hit = null;
+      for (let i = state.items.length - 1; i >= 0; i--) {
+        const it = state.items[i];
+        const r = 65 * it.scale;
+        if (Math.hypot(pos.x - it.x, pos.y - it.y) <= r) {
+          hit = it; break;
+        }
+      }
+      if (hit) {
+        state.selectedUid = hit.uid;
+        isDragging = true;
+        dragOffset = { x: pos.x - hit.x, y: pos.y - hit.y };
+        editorCanvas.setPointerCapture(e.pointerId);
+      } else {
+        state.selectedUid = null;
+      }
+      renderEditor();
+    });
+
+    editorCanvas.addEventListener("pointermove", (e) => {
+      const pos = getCanvasPos(editorCanvas, e);
+      if (state.mode === "brushes") {
+        if (state.brush === "eraser" && e.buttons > 0) {
+          eraseNear(pos);
+        } else if (isDrawing && state.strokes.length > 0) {
+          const pts = state.strokes[state.strokes.length - 1].points;
+          const last = pts[pts.length - 1];
+          if (Math.hypot(pos.x - last.x, pos.y - last.y) > 16) {
+            pts.push(pos);
+            renderEditor();
+          }
+        }
+        return;
+      }
+      if (isDragging && state.selectedUid !== null) {
+        const it = state.items.find(i => i.uid === state.selectedUid);
+        if (it) {
+          it.x = Math.max(30, Math.min(editorCanvas.width - 30, pos.x - dragOffset.x));
+          it.y = Math.max(30, Math.min(editorCanvas.height - 30, pos.y - dragOffset.y));
+          renderEditor();
+        }
+      }
+    });
+
+    editorCanvas.addEventListener("pointerup", () => {
+      if (isDragging || isDrawing) {
+        isDragging = false;
+        isDrawing = false;
+        pushHistory();
+      }
+    });
+
+    function eraseNear(pos) {
+      const before = state.strokes.length;
+      state.strokes = state.strokes.filter(s =>
+        !s.points.some(p => Math.hypot(p.x - pos.x, p.y - pos.y) < 28)
+      );
+      if (state.strokes.length !== before) {
+        pushHistory();
+        renderEditor();
+      }
+    }
+
+    // Floating Modify & Layer Controls
+    document.getElementById("modifyPanel").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-action]");
+      if (!btn) return;
+      const it = state.items.find(i => i.uid === state.selectedUid);
+      if (!it) return;
+      const act = btn.dataset.action;
+      if (act === "scaleUp") it.scale = Math.min(2.2, +(it.scale + 0.15).toFixed(2));
+      if (act === "scaleDown") it.scale = Math.max(0.4, +(it.scale - 0.15).toFixed(2));
+      if (act === "rotLeft") it.rot = (it.rot - 15) % 360;
+      if (act === "rotRight") it.rot = (it.rot + 15) % 360;
+      if (act === "removeItem") {
+        state.items = state.items.filter(i => i.uid !== it.uid);
+        state.selectedUid = null;
+      }
+      if (act === "deselect") state.selectedUid = null;
+      pushHistory();
+      renderEditor();
+    });
+
+    document.getElementById("btnLayerUp").onclick = () => {
+      const idx = state.items.findIndex(i => i.uid === state.selectedUid);
+      if (idx >= 0 && idx < state.items.length - 1) {
+        [state.items[idx], state.items[idx + 1]] = [state.items[idx + 1], state.items[idx]];
+        pushHistory(); renderEditor();
+      }
+    };
+    document.getElementById("btnLayerDown").onclick = () => {
+      const idx = state.items.findIndex(i => i.uid === state.selectedUid);
+      if (idx > 0) {
+        [state.items[idx], state.items[idx - 1]] = [state.items[idx - 1], state.items[idx]];
+        pushHistory(); renderEditor();
+      }
+    };
+    document.getElementById("layerSlider").oninput = (e) => {
+      const idx = state.items.findIndex(i => i.uid === state.selectedUid);
+      const target = parseInt(e.target.value, 10);
+      if (idx >= 0 && target !== idx) {
+        const [moved] = state.items.splice(idx, 1);
+        state.items.splice(target, 0, moved);
+        renderEditor();
+      }
+    };
+
+    // =========================================================================
+    // 8. AUTO-DECORATE & TOOLBAR ACTIONS
+    // =========================================================================
+    document.getElementById("autoDecorateBtn").onclick = () => {
+      const themePresets = {
+        cny: ["liondance", "lantern", "plum", "ingot", "fu", "redenv", "pineapple"],
+        lantern: ["rabbit", "skylantern", "rabbitlantern", "tangyuan", "star", "lantern"],
+        midautumn: ["rabbit", "mooncake", "pomelo", "osmanthus", "bbq", "boba"],
+        dragonboat: ["dragon", "zongzi", "dragonboat", "sachet", "mugwort", "mangoice"],
+        birthday: ["shiba", "cake", "balloon", "balloon", "giftbox", "boba"]
+      };
+      const ids = themePresets[state.theme] || themePresets.cny;
+      state.items = ids.map((id, i) => ({
+        uid: uidCounter++,
+        id,
+        x: 150 + (i % 3) * 200 + (Math.random() - 0.5) * 40,
+        y: 195 + Math.floor(i / 3) * 215 + (Math.random() - 0.5) * 35,
+        scale: i === 0 ? 1.25 : 0.9 + Math.random() * 0.25,
+        rot: (Math.random() - 0.5) * 18
+      }));
+      state.strokes = [{
+        type: "sparkle",
+        points: Array.from({ length: 14 }, (_, i) => ({
+          x: 80 + ((i * 89) % 540),
+          y: 90 + ((i * 113) % 620)
+        }))
+      }];
+      state.selectedUid = null;
+      pushHistory();
+      renderEditor();
+    };
+
+    document.getElementById("undoBtn").onclick = undo;
+    document.getElementById("redoBtn").onclick = redo;
+    document.getElementById("clearBtn").onclick = () => {
+      state.items = []; state.strokes = []; state.selectedUid = null;
+      pushHistory(); renderEditor();
+    };
+    document.getElementById("clearStrokesBtn").onclick = () => {
+      state.strokes = []; pushHistory(); renderEditor();
+    };
+
+    // Mode Tabs (Stickers / Brushes / Text)
+    function switchEditorMode(mode) {
+      state.mode = mode;
+      if (mode !== "stickers") {
+        state.selectedUid = null;
+        renderEditor();
+      }
+      const panels = { stickers: "stickersPanel", brushes: "brushesPanel", text: "textPanel" };
+      const tabs = { stickers: "tabStickers", brushes: "tabBrushes", text: "tabText" };
+      Object.keys(panels).forEach(k => {
+        document.getElementById(panels[k]).classList.toggle("hidden", k !== mode);
+        document.getElementById(tabs[k]).className = k === mode
+          ? "py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition shadow-sm bg-white text-stone-800"
+          : "py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition text-stone-500 hover:text-stone-800";
+      });
+      if (mode === "text") syncInlineTextUI();
+    }
+    document.getElementById("tabStickers").onclick = () => switchEditorMode("stickers");
+    document.getElementById("tabBrushes").onclick = () => switchEditorMode("brushes");
+    document.getElementById("tabText").onclick = () => switchEditorMode("text");
+
+    function syncInlineTextUI() {
+      const t = THEMES[state.theme];
+      document.getElementById("inlineGreetingInput").value = state.greeting;
+      document.getElementById("inlineMessageInput").value = state.message;
+      document.getElementById("inlineRecipientInput").value = state.recipient;
+      document.getElementById("inlineSenderInput").value = state.sender;
+      document.getElementById("showTextOnCardToggle").checked = state.showTextOnCard;
+
+      const gChips = document.getElementById("inlineGreetingChips");
+      gChips.innerHTML = "";
+      t.greetings[state.lang].forEach(g => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "px-2 py-0.5 rounded-full text-[11px] bg-amber-100/80 hover:bg-amber-200 text-amber-900 font-medium";
+        b.textContent = g;
+        b.onclick = () => {
+          state.greeting = g;
+          document.getElementById("inlineGreetingInput").value = g;
+          renderEditor();
+        };
+        gChips.appendChild(b);
+      });
+
+      const mChips = document.getElementById("inlineMessageChips");
+      mChips.innerHTML = "";
+      t.messages[state.lang].forEach(m => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "px-2 py-0.5 rounded-full text-[11px] bg-stone-100 hover:bg-stone-200 text-stone-700 truncate max-w-full";
+        b.textContent = m;
+        b.onclick = () => {
+          state.message = m;
+          document.getElementById("inlineMessageInput").value = m;
+          renderEditor();
+        };
+        mChips.appendChild(b);
+      });
+
+      document.querySelectorAll(".textpos-btn").forEach(btn => {
+        const active = btn.dataset.textpos === state.textPos;
+        btn.className = active
+          ? "textpos-btn px-2 py-0.5 rounded-lg text-xs font-semibold bg-amber-700 text-white border border-amber-700"
+          : "textpos-btn px-2 py-0.5 rounded-lg text-xs font-semibold bg-white border border-stone-300 text-stone-600";
+      });
+    }
+
+    document.getElementById("inlineGreetingInput").oninput = (e) => { state.greeting = e.target.value; renderEditor(); };
+    document.getElementById("inlineMessageInput").oninput = (e) => { state.message = e.target.value; renderEditor(); };
+    document.getElementById("inlineRecipientInput").oninput = (e) => { state.recipient = e.target.value; renderEditor(); };
+    document.getElementById("inlineSenderInput").oninput = (e) => { state.sender = e.target.value; renderEditor(); };
+    document.getElementById("showTextOnCardToggle").onchange = (e) => { state.showTextOnCard = e.target.checked; renderEditor(); };
+    document.querySelectorAll(".textpos-btn").forEach(btn => {
+      btn.onclick = () => { state.textPos = btn.dataset.textpos; syncInlineTextUI(); renderEditor(); };
+    });
+
+    document.querySelectorAll(".brush-btn").forEach(btn => {
+      btn.onclick = () => {
+        state.brush = btn.dataset.brush;
+        document.querySelectorAll(".brush-btn").forEach(b => {
+          b.className = b === btn
+            ? "brush-btn p-3 rounded-2xl border-2 border-amber-500 bg-amber-50/70 text-left flex items-center gap-3 transition"
+            : "brush-btn p-3 rounded-2xl border border-stone-200 bg-white hover:bg-stone-50 text-left flex items-center gap-3 transition";
+        });
+      };
+    });
+
+    // =========================================================================
+    // 9. FINISHING MODAL & COVER PREVIEW
+    // =========================================================================
+    function openFinishModal() {
+      const t = THEMES[state.theme];
+      const gSel = document.getElementById("greetingSelect");
+      gSel.innerHTML = "";
+      t.greetings[state.lang].forEach(g => {
+        const opt = document.createElement("option");
+        opt.value = g; opt.textContent = g;
+        gSel.appendChild(opt);
+      });
+      if (state.greeting && !t.greetings[state.lang].includes(state.greeting)) {
+        const customOpt = document.createElement("option");
+        customOpt.value = state.greeting; customOpt.textContent = state.greeting;
+        gSel.prepend(customOpt);
+      }
+      gSel.value = state.greeting || t.greetings[state.lang][0];
+
+      const mSel = document.getElementById("presetMsgSelect");
+      mSel.innerHTML = `<option value="">-- ${state.lang === "zh" ? "範本" : "Presets"} --</option>`;
+      t.messages[state.lang].forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m; opt.textContent = m;
+        mSel.appendChild(opt);
+      });
+
+      document.getElementById("recipientInput").value = state.recipient;
+      document.getElementById("senderInput").value = state.sender;
+      document.getElementById("messageInput").value = state.message;
+      renderCoverPreview();
+      document.getElementById("finishModal").classList.remove("hidden");
+    }
+
+    function renderCoverPreview() {
+      const c = document.getElementById("coverPreviewCanvas");
+      const ctx = c.getContext("2d");
+      const t = THEMES[state.theme];
+      ctx.fillStyle = t.accent;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = t.gold; ctx.lineWidth = 4;
+      ctx.strokeRect(12, 12, c.width - 24, c.height - 24);
+
+      ctx.save();
+      ctx.translate(c.width / 2, 110);
+      if (state.coverStyle === "animals") {
+        drawSticker(ctx, state.theme === "midautumn" ? "rabbit" : state.theme === "dragonboat" ? "leopardcat" : "bear", 95);
+      } else {
+        drawSticker(ctx, state.theme === "birthday" ? "cake" : state.theme === "lantern" ? "skylantern" : "lantern", 95);
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "#FFF8E7";
+      ctx.font = "bold 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(state.greeting, c.width / 2, 200);
+      if (state.recipient) {
+        ctx.font = "14px sans-serif";
+        ctx.fillText(I18N[state.lang].toPrefix + state.recipient, c.width / 2, 228);
+      }
+    }
+
+    document.getElementById("finishBtn").onclick = openFinishModal;
+    document.getElementById("closeFinishBtn").onclick = () => document.getElementById("finishModal").classList.add("hidden");
+    document.getElementById("cancelFinishBtn").onclick = () => document.getElementById("finishModal").classList.add("hidden");
+    document.getElementById("greetingSelect").onchange = (e) => { state.greeting = e.target.value; renderCoverPreview(); };
+    document.getElementById("recipientInput").oninput = (e) => { state.recipient = e.target.value; renderCoverPreview(); };
+    document.getElementById("senderInput").oninput = (e) => { state.sender = e.target.value; };
+    document.getElementById("messageInput").oninput = (e) => { state.message = e.target.value; };
+    document.getElementById("presetMsgSelect").onchange = (e) => {
+      if (e.target.value) { state.message = e.target.value; document.getElementById("messageInput").value = state.message; }
+    };
+    document.querySelectorAll(".cover-style-btn").forEach(btn => {
+      btn.onclick = () => {
+        state.coverStyle = btn.dataset.cover;
+        document.querySelectorAll(".cover-style-btn").forEach(b => {
+          b.className = b === btn
+            ? "cover-style-btn py-1.5 px-2 rounded-xl text-xs font-bold border-2 border-amber-600 bg-amber-100 text-amber-900"
+            : "cover-style-btn py-1.5 px-2 rounded-xl text-xs font-bold border border-stone-300 bg-white text-stone-700";
+        });
+        renderCoverPreview();
+      };
+    });
+
+    // =========================================================================
+    // 10. PLAYBACK VIEW, INTERACTIVE SWAY & ANIMATION LOOP
+    // =========================================================================
+    let animFrameId = null;
+    let swayMap = {}; // uid -> timestamp of tap
+
+    function enterPlayback() {
+      document.getElementById("finishModal").classList.add("hidden");
+      document.getElementById("editorView").classList.add("hidden");
+      document.getElementById("playbackView").classList.remove("hidden");
+      state.isPlaybackOpen = false;
+      state.openProgress = 0;
+      initParticles();
+      updateBgmLabels();
+      if (!music.playing) music.start(state.theme);
+      updateBgmLabels();
+      startPlaybackLoop();
+    }
+
+    function initParticles() {
+      state.particles = Array.from({ length: 24 }, () => ({
+        x: Math.random() * 720,
+        y: Math.random() * 1280,
+        r: 4 + Math.random() * 6,
+        vy: 0.7 + Math.random() * 1.4,
+        vx: (Math.random() - 0.5) * 0.8
+      }));
+    }
+
+    function drawPlaybackFrame(ctx, w, h, timeSec, openProg) {
+      const t = THEMES[state.theme];
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = t.outerBg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Card inside area (top 82%) + Message footer area
+      const cardW = 640, cardH = 896;
+      const cardX = (w - cardW) / 2, cardY = 60;
+
+      // Draw Inside Card
+      ctx.save();
+      ctx.translate(cardX, cardY);
+      ctx.beginPath();
+      ctx.roundRect(0, 0, cardW, cardH, 20);
+      ctx.clip();
+      drawCardBackdrop(ctx, state.theme, cardW, cardH, timeSec);
+      drawBrushStrokes(ctx, state.strokes, cardW / 700, cardH / 980);
+
+      const nowMs = performance.now();
+      for (const item of state.items) {
+        let sway = 0;
+        if (swayMap[item.uid]) {
+          const dt = (nowMs - swayMap[item.uid]) / 1000;
+          if (dt < 1.2) sway = Math.sin(dt * 18) * 16 * Math.exp(-dt * 2.5);
+        }
+        ctx.save();
+        ctx.translate((item.x / 700) * cardW, (item.y / 980) * cardH);
+        ctx.rotate(((item.rot + sway) * Math.PI) / 180);
+        ctx.scale(item.scale * (cardW / 700), item.scale * (cardW / 700));
+        drawSticker(ctx, item.id, 130, timeSec);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Greeting & Message Ribbon at Bottom
+      ctx.fillStyle = "#FFF8EE";
+      ctx.beginPath(); ctx.roundRect(40, cardY + cardH + 26, w - 80, 240, 24); ctx.fill();
+      ctx.strokeStyle = t.gold; ctx.lineWidth = 3; ctx.stroke();
+
+      ctx.fillStyle = t.accent;
+      ctx.font = "bold 34px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(state.greeting, w / 2, cardY + cardH + 78);
+
+      ctx.fillStyle = "#3D2B1F";
+      ctx.font = "22px sans-serif";
+      const msgLines = wrapText(state.message || "", 18);
+      msgLines.slice(0, 3).forEach((line, i) => {
+        ctx.fillText(line, w / 2, cardY + cardH + 125 + i * 32);
+      });
+
+      ctx.fillStyle = "#7C6252";
+      ctx.font = "18px sans-serif";
+      if (state.recipient) {
+        ctx.textAlign = "left";
+        ctx.fillText(I18N[state.lang].toPrefix + state.recipient, 72, cardY + cardH + 240);
+      }
+      if (state.sender) {
+        ctx.textAlign = "right";
+        ctx.fillText(I18N[state.lang].fromPrefix + state.sender, w - 72, cardY + cardH + 240);
+      }
+
+      // Cover Flap Animation (when openProg < 1)
+      if (openProg < 1) {
+        ctx.save();
+        const scaleX = Math.max(0, 1 - openProg);
+        ctx.translate(cardX, cardY);
+        ctx.scale(scaleX, 1);
+        ctx.fillStyle = t.accent;
+        ctx.beginPath(); ctx.roundRect(0, 0, cardW, cardH, 20); ctx.fill();
+        ctx.strokeStyle = t.gold; ctx.lineWidth = 6; ctx.stroke();
+        ctx.save();
+        ctx.translate(cardW / 2, cardH * 0.42);
+        drawSticker(ctx, state.coverStyle === "animals" ? (state.theme === "midautumn" ? "rabbit" : "bear") : "lantern", 220, timeSec);
+        ctx.restore();
+        ctx.fillStyle = "#FFF8EE";
+        ctx.font = "bold 46px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(state.greeting, cardW / 2, cardH * 0.68);
+        if (state.recipient) {
+          ctx.font = "26px sans-serif";
+          ctx.fillText(I18N[state.lang].toPrefix + state.recipient, cardW / 2, cardH * 0.76);
+        }
+        ctx.restore();
+      }
+
+      // Floating Ambient Particles
+      state.particles.forEach((p, idx) => {
+        p.y += p.vy; p.x += p.vx;
+        if (p.y > h) { p.y = -10; p.x = Math.random() * w; }
+        ctx.fillStyle = state.theme === "cny" || state.theme === "birthday"
+          ? (idx % 2 === 0 ? "rgba(255, 215, 100, 0.7)" : "rgba(255, 160, 180, 0.65)")
+          : "rgba(255, 244, 190, 0.7)";
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function wrapText(str, maxChars) {
+      const lines = [];
+      let cur = "";
+      for (const ch of str) {
+        if (ch === "\n") { lines.push(cur); cur = ""; continue; }
+        cur += ch;
+        if (cur.length >= maxChars) { lines.push(cur); cur = ""; }
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+
+    function startPlaybackLoop() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      const loop = () => {
+        if (state.isPlaybackOpen && state.openProgress < 1) {
+          state.openProgress = Math.min(1, state.openProgress + 0.035);
+        }
+        drawPlaybackFrame(pCtx, playbackCanvas.width, playbackCanvas.height, performance.now() / 1000, state.openProgress);
+        document.getElementById("playbackHint").textContent = state.openProgress < 1
+          ? I18N[state.lang].tapToOpen
+          : I18N[state.lang].tapToSway;
+        animFrameId = requestAnimationFrame(loop);
+      };
+      loop();
+    }
+
+    playbackCanvas.addEventListener("click", (e) => {
+      if (!state.isPlaybackOpen) {
+        state.isPlaybackOpen = true;
+        music.playChime();
+        return;
+      }
+      const pos = getCanvasPos(playbackCanvas, e);
+      const cardW = 640, cardX = 40, cardY = 60;
+      const cx = ((pos.x - cardX) / cardW) * 700;
+      const cy = ((pos.y - cardY) / 896) * 980;
+      for (let i = state.items.length - 1; i >= 0; i--) {
+        const it = state.items[i];
+        if (Math.hypot(cx - it.x, cy - it.y) <= 75 * it.scale) {
+          swayMap[it.uid] = performance.now();
+          music.playChime();
+          break;
+        }
+      }
+    });
+
+    document.getElementById("confirmFinishBtn").onclick = enterPlayback;
+    document.getElementById("backToEditBtn").onclick = () => {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      document.getElementById("playbackView").classList.add("hidden");
+      document.getElementById("editorView").classList.remove("hidden");
+      renderEditor();
+    };
+    document.getElementById("replayAnimBtn").onclick = () => {
+      state.isPlaybackOpen = false;
+      state.openProgress = 0;
+    };
+
+    // =========================================================================
+    // 11. EXPORT: PNG CARD, WALLPAPER, ANIMATED VIDEO+AUDIO, & URL SHARE
+    // =========================================================================
+    document.getElementById("openShareModalBtn").onclick = () => {
+      document.getElementById("shareUrlInput").value = buildShareUrl();
+      document.getElementById("copyToast").classList.add("hidden");
+      document.getElementById("shareModal").classList.remove("hidden");
+    };
+    document.getElementById("closeShareBtn").onclick = () => document.getElementById("shareModal").classList.add("hidden");
+
+    document.getElementById("shareTabExport").onclick = () => {
+      document.getElementById("shareExportPanel").classList.remove("hidden");
+      document.getElementById("shareLinkPanel").classList.add("hidden");
+      document.getElementById("shareTabExport").className = "py-1.5 rounded-xl text-xs font-bold bg-white text-stone-800 shadow-sm";
+      document.getElementById("shareTabLink").className = "py-1.5 rounded-xl text-xs font-bold text-stone-600";
+    };
+    document.getElementById("shareTabLink").onclick = () => {
+      document.getElementById("shareLinkPanel").classList.remove("hidden");
+      document.getElementById("shareExportPanel").classList.add("hidden");
+      document.getElementById("shareTabLink").className = "py-1.5 rounded-xl text-xs font-bold bg-white text-stone-800 shadow-sm";
+      document.getElementById("shareTabExport").className = "py-1.5 rounded-xl text-xs font-bold text-stone-600";
+    };
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+
+    document.getElementById("dlCardPngBtn").onclick = () => {
+      const off = document.createElement("canvas");
+      off.width = 720; off.height = 1280;
+      drawPlaybackFrame(off.getContext("2d"), 720, 1280, 0, 1);
+      off.toBlob(b => triggerDownload(URL.createObjectURL(b), `holiday-card-${state.theme}.png`));
+    };
+
+    document.getElementById("dlWallpaperBtn").onclick = () => {
+      const ratio = document.getElementById("wallpaperRatio").value;
+      const [rw, rh] = ratio.split(":").map(Number);
+      const w = 1080, h = Math.round((1080 * rh) / rw);
+      const off = document.createElement("canvas");
+      off.width = w; off.height = h;
+      const ctx = off.getContext("2d");
+      drawCardBackdrop(ctx, state.theme, w, h, 0);
+      drawBrushStrokes(ctx, state.strokes, w / 700, h / 980);
+      for (const item of state.items) {
+        ctx.save();
+        ctx.translate((item.x / 700) * w, (item.y / 980) * h);
+        ctx.rotate((item.rot * Math.PI) / 180);
+        ctx.scale(item.scale * (w / 700), item.scale * (w / 700));
+        drawSticker(ctx, item.id, 130);
+        ctx.restore();
+      }
+      off.toBlob(b => triggerDownload(URL.createObjectURL(b), `wallpaper-${state.theme}.png`));
+    };
+
+    // Animated Video + Synthesized Music Recording
+    document.getElementById("dlVideoBtn").onclick = async () => {
+      const wrap = document.getElementById("videoProgressWrap");
+      const bar = document.getElementById("videoProgressBar");
+      const status = document.getElementById("videoStatusText");
+      wrap.classList.remove("hidden");
+      bar.style.width = "0%";
+      status.textContent = state.lang === "zh" ? "正在錄製動畫與音樂 (6 秒)..." : "Recording animation & music (6s)...";
+
+      if (!music.playing) music.start(state.theme);
+      updateBgmLabels();
+
+      const recCanvas = document.createElement("canvas");
+      recCanvas.width = 720; recCanvas.height = 1280;
+      const rCtx = recCanvas.getContext("2d");
+      const vStream = recCanvas.captureStream(30);
+      const tracks = [...vStream.getVideoTracks()];
+      if (music.destNode) tracks.push(...music.destNode.stream.getAudioTracks());
+      const combined = new MediaStream(tracks);
+
+      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+        ? "video/webm;codecs=vp9,opus"
+        : "video/webm";
+      const recorder = new MediaRecorder(combined, { mimeType: mime });
+      const chunks = [];
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        triggerDownload(URL.createObjectURL(blob), `holiday-card-${state.theme}.webm`);
+        status.textContent = state.lang === "zh" ? "✓ 影片已產生並開始下載！" : "✓ Video ready & downloaded!";
+      };
+
+      recorder.start();
+      const totalMs = 6000;
+      const start = performance.now();
+      const tick = () => {
+        const elapsed = performance.now() - start;
+        const pct = Math.min(100, (elapsed / totalMs) * 100);
+        bar.style.width = pct + "%";
+        const openP = Math.min(1, Math.max(0, (elapsed - 600) / 1000));
+        drawPlaybackFrame(rCtx, 720, 1280, elapsed / 1000, openP);
+        if (elapsed < totalMs) {
+          requestAnimationFrame(tick);
+        } else {
+          recorder.stop();
+        }
+      };
+      tick();
+    };
+
+    // URL Hash Encoding & Decoding
+    function buildShareUrl() {
+      const payload = {
+        t: state.theme,
+        l: state.lang,
+        c: state.coverStyle,
+        g: state.greeting,
+        r: state.recipient,
+        s: state.sender,
+        m: state.message,
+        i: state.items.map(x => [x.id, Math.round(x.x), Math.round(x.y), +x.scale.toFixed(2), Math.round(x.rot)]),
+        k: state.strokes.map(st => [st.type, st.points.map(p => [Math.round(p.x), Math.round(p.y)])])
+      };
+      const bytes = new TextEncoder().encode(JSON.stringify(payload));
+      let bin = "";
+      bytes.forEach(b => bin += String.fromCharCode(b));
+      const encoded = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return location.origin + location.pathname + "#card=" + encoded;
+    }
+
+    function tryLoadFromHash() {
+      if (!location.hash.startsWith("#card=")) return false;
+      try {
+        let b64 = location.hash.slice(6).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        const p = JSON.parse(new TextDecoder().decode(bytes));
+        state.theme = p.t || "cny";
+        state.lang = p.l || "zh";
+        state.coverStyle = p.c || "animals";
+        state.greeting = p.g || "";
+        state.recipient = p.r || "";
+        state.sender = p.s || "";
+        state.message = p.m || "";
+        state.items = (p.i || []).map(([id, x, y, scale, rot]) => ({ uid: uidCounter++, id, x, y, scale, rot }));
+        state.strokes = (p.k || []).map(([type, pts]) => ({ type, points: pts.map(([x, y]) => ({ x, y })) }));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    document.getElementById("copyUrlBtn").onclick = async () => {
+      const inp = document.getElementById("shareUrlInput");
+      inp.select();
+      try { await navigator.clipboard.writeText(inp.value); } catch {}
+      document.getElementById("copyToast").classList.remove("hidden");
+    };
+    document.getElementById("testRecipientBtn").onclick = () => {
+      location.hash = buildShareUrl().split("#")[1];
+      document.getElementById("shareModal").classList.add("hidden");
+      enterPlayback();
+    };
+
+    // =========================================================================
+    // 12. LANGUAGE, BGM TOGGLES & ONBOARDING GUIDE
+    // =========================================================================
+    function applyLanguage() {
+      const dict = I18N[state.lang];
+      document.getElementById("appTitle").textContent = dict.appTitle;
+      document.getElementById("appSubtitle").textContent = dict.appSubtitle;
+      document.getElementById("canvasHint").textContent = dict.canvasHint;
+      document.getElementById("btnRemoveItem").textContent = dict.remove;
+      document.getElementById("btnDoneItem").textContent = dict.confirm;
+      document.getElementById("themeBannerTag").textContent = dict.themeTag;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.textContent = dict[key];
+      });
+      renderThemeSelector();
+      renderCategories();
+      renderStickerGrid();
+      syncInlineTextUI();
+      updateBgmLabels();
+      renderGuideStep();
+    }
+
+    function updateBgmLabels() {
+      const txt = music.playing ? I18N[state.lang].bgmOn : I18N[state.lang].bgmOff;
+      document.getElementById("bgmEditorLabel").textContent = txt;
+      document.getElementById("bgmPlaybackLabel").textContent = txt;
+    }
+
+    document.getElementById("bgmToggleEditor").onclick = () => { music.toggle(state.theme); updateBgmLabels(); };
+    document.getElementById("bgmTogglePlayback").onclick = () => { music.toggle(state.theme); updateBgmLabels(); };
+    document.getElementById("langToggleBtn").onclick = () => {
+      state.lang = state.lang === "zh" ? "en" : "zh";
+      applyLanguage();
+    };
+
+    let guideIdx = 0;
+    function renderGuideStep() {
+      const steps = I18N[state.lang].guide;
+      const s = steps[guideIdx];
+      document.getElementById("guideEmoji").textContent = s.emoji;
+      document.getElementById("guideTitle").textContent = s.title;
+      document.getElementById("guideDesc").textContent = s.desc;
+      document.getElementById("guidePrevBtn").textContent = I18N[state.lang].prev;
+      document.getElementById("guidePrevBtn").classList.toggle("invisible", guideIdx === 0);
+      document.getElementById("guideNextBtn").textContent = guideIdx === steps.length - 1 ? I18N[state.lang].start : I18N[state.lang].next;
+      const dots = document.getElementById("guideDots").children;
+      for (let i = 0; i < dots.length; i++) {
+        dots[i].className = `w-2.5 h-2.5 rounded-full ${i === guideIdx ? "bg-amber-700" : "bg-amber-300"}`;
+      }
+    }
+    document.getElementById("guidePrevBtn").onclick = () => { if (guideIdx > 0) { guideIdx--; renderGuideStep(); } };
+    document.getElementById("guideNextBtn").onclick = () => {
+      if (guideIdx < 2) { guideIdx++; renderGuideStep(); }
+      else document.getElementById("guideModal").classList.add("hidden");
+    };
+    document.getElementById("closeGuideBtn").onclick = () => document.getElementById("guideModal").classList.add("hidden");
+    document.getElementById("helpBtn").onclick = () => { guideIdx = 0; renderGuideStep(); document.getElementById("guideModal").classList.remove("hidden"); };
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    const loadedFromUrl = tryLoadFromHash();
+    pushHistory();
+    applyLanguage();
+    renderEditor();
+    if (loadedFromUrl) {
+      document.getElementById("guideModal").classList.add("hidden");
+      enterPlayback();
+    }
+  </script>
+</body>
+</html>
