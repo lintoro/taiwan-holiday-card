@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "hidef-motif-lg33w",
+    "production": "hidef-motif-lg33w"
+  }
+}

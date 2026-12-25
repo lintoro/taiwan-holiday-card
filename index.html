@@ -604,6 +604,13 @@
           <input id="shareUrlInput" type="text" readonly class="flex-1 px-3 py-2 rounded-xl bg-white border border-stone-300 text-xs font-mono text-stone-600" />
           <button id="copyUrlBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white shrink-0" style="background-color: #b44332;" data-i18n="copyLink">複製</button>
         </div>
+        <div class="flex flex-col gap-1.5">
+          <button id="firebaseShortBtn" type="button" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+            <span>🔥</span>
+            <span data-i18n="firebaseShortBtn">產生 Firebase 雲端極短網址（?id=...）</span>
+          </button>
+          <div id="firebaseShortStatus" class="hidden text-[11px] text-center font-semibold"></div>
+        </div>
         <div id="copyToast" class="hidden text-xs text-emerald-700 font-semibold text-center">✓ 已複製分享連結！</div>
         <button id="testRecipientBtn" type="button" class="w-full py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold border border-amber-300 transition" data-i18n="testRecipient">
           👀 模擬收件人開啟此連結
@@ -655,7 +662,7 @@
         dlWallpaper: "下載手機桌布 (PNG)", dlWallpaperDesc: "選擇手機螢幕比例輸出", dlWallpaperAction: "下載桌布",
         dlVideo: "產生動態祝福影片", dlVideoDesc: "6 秒開卡動畫＋原創應景音樂", dlVideoAction: "錄製並下載影片",
         shareLinkDesc: "已將您的節日主題、貼紙位置、手繪筆畫與祝福文字編碼至網址中！對方打開連結即可看到開卡動畫與背景音樂。",
-        copyLink: "複製", testRecipient: "👀 模擬收件人開啟此連結",
+        copyLink: "複製", firebaseShortBtn: "產生 Firebase 雲端極短網址（?id=...）", testRecipient: "👀 模擬收件人開啟此連結",
         catFeatured: "✨ 本節日推薦", catAll: "全部", catAnimals: "小動物", catDecor: "節慶裝飾", catGifts: "禮物美食",
         remove: "移除", confirm: "完成", themeTag: "當前節日主題",
         bgmOn: "音樂：開", bgmOff: "音樂：關", toPrefix: "給 ", fromPrefix: "From ",
@@ -711,7 +718,7 @@
         dlWallpaper: "Download Wallpaper (PNG)", dlWallpaperDesc: "Pick your phone aspect ratio", dlWallpaperAction: "Download Wallpaper",
         dlVideo: "Generate Animated Video", dlVideoDesc: "6s opening animation + original music", dlVideoAction: "Record & Download Video",
         shareLinkDesc: "Your theme, stickers, brush strokes, and message are encoded right in the URL!",
-        copyLink: "Copy", testRecipient: "👀 Preview Recipient View",
+        copyLink: "Copy", firebaseShortBtn: "Create Firebase Cloud Short URL (?id=...)", testRecipient: "👀 Preview Recipient View",
         catFeatured: "✨ For Holiday", catAll: "All", catAnimals: "Animals", catDecor: "Decorations", catGifts: "Gifts & Food",
         remove: "Remove", confirm: "Done", themeTag: "Current Holiday",
         bgmOn: "Music: ON", bgmOff: "Music: OFF", toPrefix: "To: ", fromPrefix: "From: ",
@@ -2814,9 +2821,12 @@
     document.getElementById("replayAnimBtn").onclick = () => { state.isPlaybackOpen = false; state.openProgress = 0; };
 
     // Share & Export
-    document.getElementById("openShareModalBtn").onclick = () => {
-      const url = buildShareUrl();
+    document.getElementById("openShareModalBtn").onclick = async () => {
+      const url = await buildShareUrl();
       document.getElementById("shareUrlInput").value = url;
+      const fbStatus = document.getElementById("firebaseShortStatus");
+      fbStatus.classList.add("hidden"); fbStatus.textContent = "";
+      document.getElementById("firebaseShortBtn").disabled = false;
       const warn = document.getElementById("shareBgWarning");
       if (state.customBg && state.customBg.type === "data") {
         warn.textContent = state.lang === "zh"
@@ -2932,7 +2942,85 @@
       tick();
     };
 
-    function buildShareUrl() {
+    function toBase64Url(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function fromBase64Url(str) {
+      let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    }
+    function thinPoints(pts, minDist = 26) {
+      if (!pts || pts.length <= 2) return (pts || []).map(p => [Math.round(p.x), Math.round(p.y)]);
+      const out = [[Math.round(pts[0].x), Math.round(pts[0].y)]];
+      let last = pts[0];
+      for (let i = 1; i < pts.length - 1; i++) {
+        const dx = pts[i].x - last.x, dy = pts[i].y - last.y;
+        if (dx * dx + dy * dy >= minDist * minDist) {
+          out.push([Math.round(pts[i].x), Math.round(pts[i].y)]);
+          last = pts[i];
+        }
+      }
+      const end = pts[pts.length - 1];
+      out.push([Math.round(end.x), Math.round(end.y)]);
+      return out;
+    }
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDr20S4OdJe-j5aTH2mRV_YGwz4_I83e7g",
+      projectId: "hidef-motif-lg33w",
+      databaseId: "taiwan-holiday-card-db"
+    };
+    async function firestoreCreateCard(shortId, payloadStr, theme, region) {
+      const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/${FIREBASE_CONFIG.databaseId}/documents:commit?key=${FIREBASE_CONFIG.apiKey}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          writes: [{
+            update: {
+              name: `projects/${FIREBASE_CONFIG.projectId}/databases/${FIREBASE_CONFIG.databaseId}/documents/cards/${shortId}`,
+              fields: {
+                v: { integerValue: "1" },
+                payload: { stringValue: payloadStr },
+                theme: { stringValue: theme },
+                region: { stringValue: region }
+              }
+            },
+            currentDocument: { exists: false },
+            updateTransforms: [{ fieldPath: "createdAt", setToServerValue: "REQUEST_TIME" }]
+          }]
+        })
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => String(res.status));
+        throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+      }
+      return res.json();
+    }
+    async function firestoreGetCard(shortId) {
+      const url = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/${FIREBASE_CONFIG.databaseId}/documents/cards/${shortId}?key=${FIREBASE_CONFIG.apiKey}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const doc = await res.json();
+      return doc?.fields?.payload?.stringValue || "";
+    }
+    function randomShortId(len = 8) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+      const arr = new Uint8Array(len);
+      crypto.getRandomValues(arr);
+      let out = "";
+      for (let i = 0; i < len; i++) out += chars[arr[i] % chars.length];
+      return out;
+    }
+    async function encodeCardPayload() {
       let bgPayload = null;
       if (state.customBg && (state.customBg.type === "url" || state.customBg.type === "data")) {
         bgPayload = {
@@ -2947,32 +3035,68 @@
         g: state.greeting, r: state.recipient, s: state.sender, m: state.message,
         bg: bgPayload,
         i: state.items.map(x => [x.id, Math.round(x.x), Math.round(x.y), +x.scale.toFixed(2), Math.round(x.rot)]),
-        k: state.strokes.map(st => [st.type, st.points.map(p => [Math.round(p.x), Math.round(p.y)])])
+        k: state.strokes.map(st => [st.type, thinPoints(st.points, 26)])
       };
       const bytes = new TextEncoder().encode(JSON.stringify(payload));
-      let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
-      return location.origin + location.pathname + "#card=" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      if (typeof CompressionStream !== "undefined") {
+        try {
+          const cs = new CompressionStream("deflate-raw");
+          const writer = cs.writable.getWriter();
+          writer.write(bytes);
+          writer.close();
+          const compressed = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+          return { mode: "c", encoded: toBase64Url(compressed) };
+        } catch {}
+      }
+      return { mode: "card", encoded: toBase64Url(bytes) };
     }
-    function tryLoadFromHash() {
-      if (!location.hash.startsWith("#card=")) return false;
-      try {
-        let b64 = location.hash.slice(6).replace(/-/g, "+").replace(/_/g, "/");
-        while (b64.length % 4) b64 += "=";
-        const bin = atob(b64), bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-        const p = JSON.parse(new TextDecoder().decode(bytes));
-        state.region = p.rg || "east"; state.theme = p.t || "cny"; state.bgStyle = p.bs || "scenic"; state.musicTrack = p.mt || state.theme;
-        state.lang = p.l || "zh"; state.coverStyle = p.c || "animals";
-        state.greeting = p.g || ""; state.recipient = p.r || ""; state.sender = p.s || ""; state.message = p.m || "";
-        if (p.bg && (p.bg.type === "url" || p.bg.type === "data") && p.bg.src) {
-          state.customBg = p.bg;
-          const im = new Image();
-          if (p.bg.type === "url") im.crossOrigin = "anonymous";
-          im.onload = () => { loadedBgImage = im; };
-          im.src = p.bg.src;
+    async function buildShareUrl() {
+      const { mode, encoded } = await encodeCardPayload();
+      return location.origin + location.pathname + `#${mode}=` + encoded;
+    }
+    async function applyDecodedBytes(bytes) {
+      const p = JSON.parse(new TextDecoder().decode(bytes));
+      state.region = p.rg || "east"; state.theme = p.t || "cny"; state.bgStyle = p.bs || "scenic"; state.musicTrack = p.mt || state.theme;
+      state.lang = p.l || "zh"; state.coverStyle = p.c || "animals";
+      state.greeting = p.g || ""; state.recipient = p.r || ""; state.sender = p.s || ""; state.message = p.m || "";
+      if (p.bg && (p.bg.type === "url" || p.bg.type === "data") && p.bg.src) {
+        state.customBg = p.bg;
+        const im = new Image();
+        if (p.bg.type === "url") im.crossOrigin = "anonymous";
+        im.onload = () => { loadedBgImage = im; };
+        im.src = p.bg.src;
+      }
+      state.items = (p.i || []).map(([id, x, y, scale, rot]) => ({ uid: uidCounter++, id, x, y, scale, rot }));
+      state.strokes = (p.k || []).map(([type, pts]) => ({ type, points: pts.map(([x, y]) => ({ x, y })) }));
+      return true;
+    }
+    async function decompressBase64Url(b64u) {
+      if (typeof DecompressionStream === "undefined") throw new Error("DecompressionStream unavailable");
+      const compressed = fromBase64Url(b64u);
+      const ds = new DecompressionStream("deflate-raw");
+      const writer = ds.writable.getWriter();
+      writer.write(compressed);
+      writer.close();
+      return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+    }
+    async function tryLoadFromUrl() {
+      const shortId = new URLSearchParams(location.search).get("id");
+      if (shortId && /^[a-zA-Z0-9_-]{6,16}$/.test(shortId)) {
+        try {
+          const raw = await firestoreGetCard(shortId);
+          if (raw.startsWith("c:")) return await applyDecodedBytes(await decompressBase64Url(raw.slice(2)));
+          if (raw.startsWith("card:")) return await applyDecodedBytes(fromBase64Url(raw.slice(5)));
+        } catch (err) {
+          console.error(JSON.stringify({ error: err?.message || String(err), operationType: "get", path: `cards/${shortId}`, authInfo: null }));
         }
-        state.items = (p.i || []).map(([id, x, y, scale, rot]) => ({ uid: uidCounter++, id, x, y, scale, rot }));
-        state.strokes = (p.k || []).map(([type, pts]) => ({ type, points: pts.map(([x, y]) => ({ x, y })) }));
-        return true;
+      }
+      const h = location.hash;
+      const isCompressed = h.startsWith("#c=");
+      const isLegacy = h.startsWith("#card=");
+      if (!isCompressed && !isLegacy) return false;
+      try {
+        const bytes = isCompressed ? await decompressBase64Url(h.slice(3)) : fromBase64Url(h.slice(6));
+        return await applyDecodedBytes(bytes);
       } catch { return false; }
     }
     document.getElementById("copyUrlBtn").onclick = async () => {
@@ -2980,8 +3104,49 @@
       try { await navigator.clipboard.writeText(inp.value); } catch {}
       document.getElementById("copyToast").classList.remove("hidden");
     };
-    document.getElementById("testRecipientBtn").onclick = () => {
-      location.hash = buildShareUrl().split("#")[1];
+    document.getElementById("firebaseShortBtn").onclick = async () => {
+      const btn = document.getElementById("firebaseShortBtn");
+      const status = document.getElementById("firebaseShortStatus");
+      btn.disabled = true;
+      status.classList.remove("hidden");
+      status.className = "text-[11px] text-center font-semibold text-amber-800";
+      status.textContent = state.lang === "zh" ? "⏳ 正在上傳並產生 Firebase 極短網址..." : "⏳ Generating Firebase short link...";
+      try {
+        const { mode, encoded } = await encodeCardPayload();
+        const payloadStr = `${mode}:${encoded}`;
+        if (payloadStr.length > 440000) {
+          throw new Error(state.lang === "zh" ? "賀卡資料超過上限，請換用較小張的自訂照片。" : "Card payload too large, please use a smaller photo.");
+        }
+        const shortId = randomShortId(8);
+        await firestoreCreateCard(shortId, payloadStr, state.theme, state.region);
+        const shortUrl = location.origin + location.pathname + "?id=" + shortId;
+        document.getElementById("shareUrlInput").value = shortUrl;
+        status.className = "text-[11px] text-center font-semibold text-emerald-700";
+        status.textContent = state.lang === "zh"
+          ? `✓ 已產生 Firebase 雲端極短網址（共 ${shortUrl.length} 字元）！`
+          : `✓ Firebase short link created (${shortUrl.length} chars)!`;
+        document.getElementById("copyToast").classList.add("hidden");
+      } catch (err) {
+        console.error(JSON.stringify({ error: err?.message || String(err), operationType: "create", path: "cards", authInfo: null }));
+        status.className = "text-[11px] text-center font-semibold text-rose-700";
+        status.textContent = state.lang === "zh"
+          ? `✕ 雲端縮址無法連線（上方 #c= 壓縮短網址仍可直接使用）`
+          : `✕ Cloud shortener unreachable (you can still copy the #c= link above)`;
+        btn.disabled = false;
+      }
+    };
+    document.getElementById("testRecipientBtn").onclick = async () => {
+      const currentVal = document.getElementById("shareUrlInput").value;
+      if (currentVal && currentVal.includes("?id=")) {
+        try {
+          const u = new URL(currentVal);
+          history.replaceState(null, "", u.pathname + u.search);
+          await tryLoadFromUrl();
+        } catch {}
+      } else {
+        const url = await buildShareUrl();
+        location.hash = url.split("#")[1];
+      }
       document.getElementById("shareModal").classList.add("hidden"); enterPlayback();
     };
 
@@ -3038,15 +3203,17 @@
     // =========================================================================
     // INIT
     // =========================================================================
-    const loadedFromUrl = tryLoadFromHash();
-    pushHistory();
-    applyLanguage();
-    if (loadedFromUrl) {
-      document.getElementById("launcherView").classList.add("hidden");
-      document.getElementById("appRoot").classList.remove("hidden");
-      renderEditor();
-      enterPlayback();
-    }
+    (async () => {
+      const loadedFromUrl = await tryLoadFromUrl();
+      pushHistory();
+      applyLanguage();
+      if (loadedFromUrl) {
+        document.getElementById("launcherView").classList.add("hidden");
+        document.getElementById("appRoot").classList.remove("hidden");
+        renderEditor();
+        enterPlayback();
+      }
+    })();
   </script>
 </body>
 </html>

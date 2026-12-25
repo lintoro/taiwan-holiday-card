@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection cards (ID: 6-16 char alphanumeric/url-safe short ID) ->
+//   fields:
+//     v: number (required, == 1)
+//     payload: string (required, compressed or JSON card data, size <= 450000)
+//     theme: string (required, size <= 40)
+//     region: string (required, 'east' or 'west')
+//     createdAt: timestamp (required, == request.time)
+//
+// Access Matrix:
+// Collection cards ->
+//   get: public (anyone with the exact short cardId)
+//   list: denied (prevents enumerating all shared cards)
+//   create: public (strict schema, size <= 450KB, immutable once created)
+//   update, delete: denied (immutable short links cannot be hijacked or deleted)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isValidCardId(cardId) {
+      return cardId is string && cardId.size() >= 6 && cardId.size() <= 16 && cardId.matches("^[a-zA-Z0-9_-]+$");
+    }
+
+    function isValidCard(data) {
+      return data.keys().hasAll(['v', 'payload', 'theme', 'region', 'createdAt'])
+        && data.keys().hasOnly(['v', 'payload', 'theme', 'region', 'createdAt'])
+        && data.v is int && data.v == 1
+        && data.payload is string && data.payload.size() > 0 && data.payload.size() <= 450000
+        && data.theme is string && data.theme.size() > 0 && data.theme.size() <= 40
+        && data.region is string && (data.region == 'east' || data.region == 'west')
+        && data.createdAt is timestamp && data.createdAt == request.time;
+    }
+
+    match /cards/{cardId} {
+      allow get: if isValidCardId(cardId);
+      allow list: if false;
+      allow create: if isValidCardId(cardId) && isValidCard(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
