@@ -122,7 +122,7 @@
   <div id="appRoot" class="hidden w-full max-w-6xl mx-auto rounded-2xl sm:rounded-3xl studio-panel border-2 border-amber-200/60 overflow-hidden transition-colors duration-500">
 
     <!-- Top Header / Theme & Language Bar -->
-    <header class="px-3 py-2 sm:px-4 sm:py-3 border-b border-amber-900/10 flex flex-wrap items-center justify-between gap-2 bg-white/60 backdrop-blur-sm">
+    <header id="studioHeader" class="px-3 py-2 sm:px-4 sm:py-3 border-b border-amber-900/10 flex flex-wrap items-center justify-between gap-2 bg-white/60 backdrop-blur-sm">
       <div class="flex items-center gap-2">
         <button id="backToLauncherBtn" type="button" title="切換東/西方版本" class="px-2 py-1 rounded-xl text-xs font-bold bg-white border border-stone-300 text-stone-700 hover:bg-stone-50 shadow-sm shrink-0">
           🏠 <span data-i18n="switchRegion">切換區</span>
@@ -245,6 +245,13 @@
               </label>
             </div>
             <div id="musicTrackList" class="flex flex-col gap-1 max-h-48 overflow-y-auto"></div>
+            <div class="mt-2 pt-2 border-t border-stone-200 flex flex-col gap-1.5">
+              <label class="w-full py-1.5 px-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-center cursor-pointer border border-amber-200 transition block">
+                🎧 <span data-i18n="uploadMusic">匯入 Flow / 自訂 MP3</span>
+                <input id="customMusicInput" type="file" accept="audio/*" class="hidden" />
+              </label>
+              <div id="customMusicName" class="hidden text-[10px] text-emerald-700 font-semibold truncate text-center"></div>
+            </div>
           </div>
         </div>
 
@@ -404,6 +411,10 @@
           ✨ 點擊賀卡打開祝福
         </div>
       </div>
+
+      <button id="makeOwnCardBtn" type="button" class="hidden mt-4 px-4 py-2 rounded-full text-xs font-bold bg-white/85 hover:bg-white text-stone-700 border border-amber-300 shadow-sm transition">
+        ✨ <span data-i18n="makeOwnCard">我也要製作一張賀卡</span>
+      </button>
     </main>
   </div>
 
@@ -639,7 +650,7 @@
         appSubtitle: "挑選節日、裝飾貼紙、繪製光影，製作專屬祝福賀卡",
         undo: "復原", redo: "重做", clear: "清除", customBgBtn: "背景", autoDecorate: "換個排版", done: "完成設計 →",
         tabStickers: "裝飾貼紙", tabBrushes: "光影筆刷", tabText: "寫上祝福",
-        mixStickers: "混用貼紙", musicSelectTitle: "選擇背景曲目", mixAllMusic: "混用東西方",
+        mixStickers: "混用貼紙", musicSelectTitle: "選擇背景曲目", mixAllMusic: "混用東西方", uploadMusic: "匯入 Flow / 自訂 MP3",
         showTextOnCard: "即時顯示祝福文字在卡片上", posTop: "上", posCenter: "中", posBottom: "下",
         brushSparkle: "星光閃粉", brushSparkleDesc: "柔和金色星塵",
         brushLights: "暖光燈串", brushLightsDesc: "發光節慶燈泡",
@@ -662,7 +673,7 @@
         dlWallpaper: "下載手機桌布 (PNG)", dlWallpaperDesc: "選擇手機螢幕比例輸出", dlWallpaperAction: "下載桌布",
         dlVideo: "產生動態祝福影片", dlVideoDesc: "6 秒開卡動畫＋原創應景音樂", dlVideoAction: "錄製並下載影片",
         shareLinkDesc: "已將您的節日主題、貼紙位置、手繪筆畫與祝福文字編碼至網址中！對方打開連結即可看到開卡動畫與背景音樂。",
-        copyLink: "複製", firebaseShortBtn: "產生 Firebase 雲端極短網址（?id=...）", testRecipient: "👀 模擬收件人開啟此連結",
+        copyLink: "複製", firebaseShortBtn: "產生 Firebase 雲端極短網址（?id=...）", testRecipient: "👀 模擬收件人開啟此連結", makeOwnCard: "我也要製作一張賀卡",
         catFeatured: "✨ 本節日推薦", catAll: "全部", catAnimals: "小動物", catDecor: "節慶裝飾", catGifts: "禮物美食",
         remove: "移除", confirm: "完成", themeTag: "當前節日主題",
         bgmOn: "音樂：開", bgmOff: "音樂：關", toPrefix: "給 ", fromPrefix: "From ",
@@ -695,7 +706,7 @@
         appSubtitle: "Pick a festival, place animated stickers, draw lights & share",
         undo: "Undo", redo: "Redo", clear: "Clear", customBgBtn: "BG", autoDecorate: "Auto-Layout", done: "Finish →",
         tabStickers: "Stickers", tabBrushes: "Brushes", tabText: "Blessing",
-        mixStickers: "Mix All", musicSelectTitle: "Select Music Track", mixAllMusic: "Mix East/West",
+        mixStickers: "Mix All", musicSelectTitle: "Select Music Track", mixAllMusic: "Mix East/West", uploadMusic: "Import Flow / Custom MP3",
         showTextOnCard: "Show blessing text live on card", posTop: "Top", posCenter: "Mid", posBottom: "Bot",
         brushSparkle: "Star Dust", brushSparkleDesc: "Soft golden sparkles",
         brushLights: "Warm Lights", brushLightsDesc: "Glowing string lights",
@@ -718,7 +729,7 @@
         dlWallpaper: "Download Wallpaper (PNG)", dlWallpaperDesc: "Pick your phone aspect ratio", dlWallpaperAction: "Download Wallpaper",
         dlVideo: "Generate Animated Video", dlVideoDesc: "6s opening animation + original music", dlVideoAction: "Record & Download Video",
         shareLinkDesc: "Your theme, stickers, brush strokes, and message are encoded right in the URL!",
-        copyLink: "Copy", firebaseShortBtn: "Create Firebase Cloud Short URL (?id=...)", testRecipient: "👀 Preview Recipient View",
+        copyLink: "Copy", firebaseShortBtn: "Create Firebase Cloud Short URL (?id=...)", testRecipient: "👀 Preview Recipient View", makeOwnCard: "Create Your Own Card",
         catFeatured: "✨ For Holiday", catAll: "All", catAnimals: "Animals", catDecor: "Decorations", catGifts: "Gifts & Food",
         remove: "Remove", confirm: "Done", themeTag: "Current Holiday",
         bgmOn: "Music: ON", bgmOff: "Music: OFF", toPrefix: "To: ", fromPrefix: "From: ",
@@ -1905,7 +1916,7 @@
     class MusicEngine {
       constructor() {
         this.ctx = null; this.playing = false; this.timer = null; this.step = 0;
-        this.destNode = null; this.masterGain = null; this.reverbIn = null;
+        this.destNode = null; this.masterGain = null; this.reverbIn = null; this.noiseBuf = null;
       }
       init() {
         if (!this.ctx) {
@@ -1914,18 +1925,18 @@
           this.ctx = new AC();
 
           const comp = this.ctx.createDynamicsCompressor();
-          comp.threshold.value = -16; comp.ratio.value = 4;
+          comp.threshold.value = -16; comp.ratio.value = 3.5;
 
           this.masterGain = this.ctx.createGain();
           this.masterGain.gain.value = 0.85;
 
-          // Warm low-pass + gentle concert delay echo
+          // Crisp, light stereo-feel delay
           const delay = this.ctx.createDelay();
-          delay.delayTime.value = 0.28;
+          delay.delayTime.value = 0.20;
           const fb = this.ctx.createGain();
-          fb.gain.value = 0.24;
+          fb.gain.value = 0.18;
           const dFilter = this.ctx.createBiquadFilter();
-          dFilter.type = "lowpass"; dFilter.frequency.value = 1400;
+          dFilter.type = "lowpass"; dFilter.frequency.value = 2600;
 
           this.reverbIn = this.ctx.createGain();
           this.reverbIn.gain.value = 1.0;
@@ -1940,12 +1951,18 @@
             this.destNode = this.ctx.createMediaStreamDestination();
             comp.connect(this.destNode);
           } catch {}
+
+          // Short white-noise buffer for airy shaker percussion
+          const bufLen = Math.floor(this.ctx.sampleRate * 0.05);
+          this.noiseBuf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+          const data = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
         }
         if (this.ctx && this.ctx.state === "suspended") {
           this.ctx.resume().catch(() => {});
         }
       }
-      playVoice(freq, duration = 0.55, vol = 0.48, isBass = false) {
+      playVoice(freq, duration = 0.45, vol = 0.46, isAccomp = false) {
         if (!this.ctx || !freq || !this.reverbIn) return;
         if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
         const now = this.ctx.currentTime;
@@ -1954,51 +1971,144 @@
         const filter = this.ctx.createBiquadFilter();
         const gain = this.ctx.createGain();
 
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now);
-        osc2.type = "triangle";
-        osc2.frequency.setValueAtTime(isBass ? freq * 2 : freq, now);
-        const o2Gain = this.ctx.createGain();
-        o2Gain.gain.value = isBass ? 0.12 : 0.22;
-
-        filter.type = "lowpass";
-        filter.frequency.setValueAtTime(isBass ? 700 : 2200, now);
-
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(vol, now + (isBass ? 0.06 : 0.025));
-        gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
-
-        osc.connect(filter);
-        osc2.connect(o2Gain); o2Gain.connect(filter);
-        filter.connect(gain);
-        gain.connect(isBass ? this.masterGain : this.reverbIn);
+        if (isAccomp) {
+          // Light, bouncy plucked accompaniment (octave higher, no heavy boom)
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq * 2, now);
+          osc2.type = "sine";
+          osc2.frequency.setValueAtTime(freq * 3, now);
+          const o2Gain = this.ctx.createGain();
+          o2Gain.gain.value = 0.10;
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(1700, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+          osc.connect(filter);
+          osc2.connect(o2Gain); o2Gain.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+        } else {
+          // Bright, cheerful celesta / music-box lead
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          osc2.type = "triangle";
+          osc2.frequency.setValueAtTime(freq * 2, now);
+          const o2Gain = this.ctx.createGain();
+          o2Gain.gain.value = 0.15;
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(4200, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.016);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+          osc.connect(filter);
+          osc2.connect(o2Gain); o2Gain.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.reverbIn);
+        }
 
         osc.start(now); osc2.start(now);
         osc.stop(now + duration + 0.04); osc2.stop(now + duration + 0.04);
       }
+      playGroove(step) {
+        if (!this.ctx || !this.masterGain) return;
+        const now = this.ctx.currentTime;
+        // Soft woodblock/marimba tap on downbeats (every 4 steps)
+        if (step % 4 === 0) {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(440, now + 0.035);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.08, now + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + 0.045);
+          osc.connect(g); g.connect(this.masterGain);
+          osc.start(now); osc.stop(now + 0.05);
+        }
+        // Light airy shaker on off-beats
+        if (step % 2 === 1 && this.noiseBuf) {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuf;
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = "highpass"; hp.frequency.value = 5800;
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.045, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+          src.connect(hp); hp.connect(g); g.connect(this.masterGain);
+          src.start(now); src.stop(now + 0.04);
+        }
+      }
       playChime() {
         this.init();
-        this.playVoice(880, 0.35, 0.42);
-        setTimeout(() => this.playVoice(1174.66, 0.45, 0.42), 75);
+        this.playVoice(880, 0.32, 0.40);
+        setTimeout(() => this.playVoice(1174.66, 0.40, 0.40), 70);
+      }
+      ensureAudioEl() {
+        if (!this.audioEl) {
+          this.audioEl = new Audio();
+          this.audioEl.loop = true;
+          this.audioEl.crossOrigin = "anonymous";
+          if (this.ctx && this.masterGain) {
+            try {
+              this.audioSrcNode = this.ctx.createMediaElementSource(this.audioEl);
+              this.audioSrcNode.connect(this.masterGain);
+            } catch {}
+          }
+        }
+        return this.audioEl;
+      }
+      setCustomAudio(url, name) {
+        this.customAudioUrl = url || null;
+        this.customAudioName = name || "";
+      }
+      async checkStaticTrack(id) {
+        // Put track IDs here once you add matching files to audio/<id>.mp3 (e.g. new Set(["cny", "xmas"]))
+        const STATIC_MP3_TRACKS = new Set([]);
+        return STATIC_MP3_TRACKS.has(id);
       }
       start(trackId) {
         this.init(); this.stop();
         this.playing = true; this.step = 0;
+        const activeId = state.musicTrack || trackId || state.theme || "cny";
+        if (this.customAudioUrl) {
+          const el = this.ensureAudioEl();
+          el.src = this.customAudioUrl;
+          el.currentTime = 0;
+          el.play().catch(() => {});
+          return;
+        }
+        this.checkStaticTrack(activeId).then(hasMp3 => {
+          if (!this.playing || this.customAudioUrl) return;
+          if (hasMp3) {
+            if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+            const el = this.ensureAudioEl();
+            el.src = `audio/${activeId}.mp3`;
+            el.currentTime = 0;
+            el.play().catch(() => {});
+          }
+        });
         const tick = () => {
           if (!this.playing) return;
           const t = THEMES[state.musicTrack || trackId || state.theme] || THEMES.cny;
+          const stepMs = Math.max(200, Math.round(t.tempoMs * 0.68));
           const freq = t.melody[this.step % t.melody.length];
-          if (freq > 0) this.playVoice(freq, (t.tempoMs / 1000) * 1.85, 0.48, false);
+          if (freq > 0) this.playVoice(freq, (stepMs / 1000) * 1.65, 0.46, false);
           if (t.bass) {
             const bFreq = t.bass[this.step % t.bass.length];
-            if (bFreq > 0) this.playVoice(bFreq, (t.tempoMs / 1000) * 3.2, 0.32, true);
+            if (bFreq > 0) this.playVoice(bFreq, (stepMs / 1000) * 1.35, 0.14, true);
           }
+          this.playGroove(this.step);
           this.step++;
-          this.timer = setTimeout(tick, t.tempoMs);
+          this.timer = setTimeout(tick, stepMs);
         };
         tick();
       }
-      stop() { this.playing = false; if (this.timer) { clearTimeout(this.timer); this.timer = null; } }
+      stop() {
+        this.playing = false;
+        if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+        if (this.audioEl) { try { this.audioEl.pause(); } catch {} }
+      }
       toggle(trackId) { if (this.playing) { this.stop(); return false; } this.start(trackId); return true; }
     }
     const music = new MusicEngine();
@@ -2521,6 +2631,8 @@
           btn.className = `px-2.5 py-1.5 rounded-xl text-left flex items-center justify-between transition ${active ? "bg-amber-100 text-amber-900 font-bold" : "hover:bg-stone-100 text-stone-700"}`;
           btn.innerHTML = `<span>${t.icon} ${t.name[state.lang]}</span><span class="text-[10px]">${active ? "✓" : ""}</span>`;
           btn.onclick = () => {
+            music.setCustomAudio(null, "");
+            document.getElementById("customMusicName").classList.add("hidden");
             state.musicTrack = t.id;
             renderMusicList();
             music.start(t.id);
@@ -2534,6 +2646,18 @@
       document.getElementById("musicPopover").classList.toggle("hidden");
     };
     document.getElementById("mixMusicToggle").onchange = (e) => { state.mixMusic = e.target.checked; renderMusicList(); };
+    document.getElementById("customMusicInput").onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const objUrl = URL.createObjectURL(f);
+      music.setCustomAudio(objUrl, f.name);
+      const lbl = document.getElementById("customMusicName");
+      lbl.textContent = `✓ ${f.name}`;
+      lbl.classList.remove("hidden");
+      music.start();
+      updateBgmLabels();
+      e.target.value = "";
+    };
 
     // Custom Background Photo Logic (File + Clipboard Paste + URL)
     function setBgStatus(msg, isError = false) {
@@ -2726,8 +2850,13 @@
       };
     });
 
-    let animFrameId = null, swayMap = {};
-    function enterPlayback() {
+    let animFrameId = null, swayMap = {}, isRecipientMode = false;
+    function enterPlayback(opts = {}) {
+      isRecipientMode = !!opts.recipientMode;
+      document.getElementById("studioHeader").classList.toggle("hidden", isRecipientMode);
+      document.getElementById("backToEditBtn").classList.toggle("hidden", isRecipientMode);
+      document.getElementById("openShareModalBtn").classList.toggle("hidden", isRecipientMode);
+      document.getElementById("makeOwnCardBtn").classList.toggle("hidden", !isRecipientMode);
       document.getElementById("finishModal").classList.add("hidden");
       document.getElementById("editorView").classList.add("hidden");
       document.getElementById("playbackView").classList.remove("hidden");
@@ -2811,7 +2940,16 @@
       }
     });
 
-    document.getElementById("confirmFinishBtn").onclick = enterPlayback;
+    document.getElementById("confirmFinishBtn").onclick = () => enterPlayback({ recipientMode: false });
+    document.getElementById("makeOwnCardBtn").onclick = () => {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      music.stop();
+      history.replaceState(null, "", location.pathname);
+      document.getElementById("playbackView").classList.add("hidden");
+      document.getElementById("studioHeader").classList.remove("hidden");
+      document.getElementById("appRoot").classList.add("hidden");
+      document.getElementById("launcherView").classList.remove("hidden");
+    };
     document.getElementById("backToEditBtn").onclick = () => {
       if (animFrameId) cancelAnimationFrame(animFrameId);
       document.getElementById("playbackView").classList.add("hidden");
@@ -2895,7 +3033,8 @@
       const wrap = document.getElementById("videoProgressWrap"), bar = document.getElementById("videoProgressBar"), status = document.getElementById("videoStatusText");
       wrap.classList.remove("hidden"); bar.style.width = "0%";
       const trackTheme = THEMES[state.musicTrack || state.theme] || THEMES.cny;
-      const phraseMs = 16 * trackTheme.tempoMs;
+      const stepMs = Math.max(200, Math.round(trackTheme.tempoMs * 0.68));
+      const phraseMs = 16 * stepMs;
       const tailMs = 950; // natural echo ring-out + breathing pause for seamless loop
       const totalMs = phraseMs + tailMs;
       const secStr = (totalMs / 1000).toFixed(1);
@@ -3147,7 +3286,7 @@
         const url = await buildShareUrl();
         location.hash = url.split("#")[1];
       }
-      document.getElementById("shareModal").classList.add("hidden"); enterPlayback();
+      document.getElementById("shareModal").classList.add("hidden"); enterPlayback({ recipientMode: true });
     };
 
     // =========================================================================
@@ -3210,8 +3349,7 @@
       if (loadedFromUrl) {
         document.getElementById("launcherView").classList.add("hidden");
         document.getElementById("appRoot").classList.remove("hidden");
-        renderEditor();
-        enterPlayback();
+        enterPlayback({ recipientMode: true });
       }
     })();
   </script>
